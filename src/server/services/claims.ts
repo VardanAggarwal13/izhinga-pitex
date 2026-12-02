@@ -88,7 +88,18 @@ export type RewardDTO = {
 export async function getReward(rewardId: string, actor: RewardActor): Promise<RewardDTO> {
   const notFound = () => new AppError("NOT_FOUND", "Reward not found.", 404);
   if (!mongoose.isValidObjectId(rewardId)) throw notFound();
-  const claim = await Claim.findById(rewardId);
+  const claim = await Claim.findById(rewardId)
+    .select("campaignId participantId type status displayCode expiresAt claimedAt")
+    .lean<{
+      _id: unknown;
+      campaignId: unknown;
+      participantId: unknown;
+      type: string;
+      status: string;
+      displayCode: string;
+      expiresAt?: Date;
+      claimedAt?: Date;
+    } | null>();
   if (!claim) throw notFound();
 
   const isOwner = actor.kind === "participant" && String(claim.participantId) === String(actor.participantId);
@@ -99,10 +110,10 @@ export async function getReward(rewardId: string, actor: RewardActor): Promise<R
   return {
     id: String(claim._id),
     type: claim.type,
-    status: claim.status === "pending" && claim.expiresAt && claim.expiresAt <= new Date() ? "expired" : claim.status,
+    status: claim.status === "pending" && claim.expiresAt && new Date(claim.expiresAt) <= new Date() ? "expired" : claim.status,
     displayCode: claim.displayCode,
-    expiresAt: claim.expiresAt ? claim.expiresAt.toISOString() : null,
-    claimedAt: claim.claimedAt ? claim.claimedAt.toISOString() : null,
+    expiresAt: claim.expiresAt ? new Date(claim.expiresAt).toISOString() : null,
+    claimedAt: claim.claimedAt ? new Date(claim.claimedAt).toISOString() : null,
     ...(isOwner ? { token: claimToken(String(claim._id)) } : {}),
   };
 }

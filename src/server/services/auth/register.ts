@@ -1,16 +1,14 @@
-import bcrypt from "bcryptjs";
+import { randomBytes } from "node:crypto";
+import { APIError } from "better-auth/api";
 import { AppError } from "@/lib/http";
+import { getVisitorAuth } from "@/lib/auth/better-auth";
+import { visitorLoginEmail } from "@/lib/auth/visitor-identity";
 import { emailHash, encryptText, encryptPhone, phoneHash } from "@/lib/crypto/phone";
 import { normalizeEmail } from "@/lib/validation/email";
 import { normalizeIndianMobile } from "@/lib/validation/phone";
-import { cleanName, contactError, nameError, passwordError } from "@/lib/validation/registration";
+import { cleanName, contactError, nameError } from "@/lib/validation/registration";
 import { Campaign, EventLog, Participant } from "@/server/models";
-import { createSession } from "./session";
 
-const MAX_FAILED = 5;
-const LOCK_MS = 15 * 60 * 1000;
-const DUMMY_HASH = bcrypt.hashSync("dummy-password-for-timing", 4);
-const cost = () => (process.env.NODE_ENV === "production" ? 12 : 10);
 
 export type Channel = "email" | "phone";
 
@@ -33,20 +31,44 @@ export type RegisterInput = {
   name: string;
   channel: Channel;
   contact: string;
-  password: string;
   termsConsent: true;
   marketingConsent?: boolean;
   /** Anonymous analytics session (cookie), used only to attribute the QR source. */
   anonymousSession?: string;
+  /** The request's headers, passed to better-auth so the session is tied to this browser. */
+  headers: Headers;
 };
 
+/** What a sign-up or sign-in gives back: the participant, and the cookies better-auth wants set. */
+export type AuthResult = { participantId: string; cookies: Headers };
+
+const codeOf = (e: unknown) => String((e as { body?: { code?: string } })?.body?.code ?? "");
+
 /**
- * Create a participant with a name, an email or mobile number and a password, and sign them in.
- * There is no code sent to the contact, so the contact is not proven to be theirs (`identityVerified` stays
- * false; only Google sign-in sets it). The password is what lets the same person sign back in later; a contact
- * that is already registered is refused, so nobody can take over someone else's entry by typing their details.
+ * Open a better-auth session for a contact. Visitors do not choose a password, so the account gets a random one
+ * that nobody knows; it is replaced each time the same contact comes back, then used once to sign in.
  */
-export async function registerParticipant(input: RegisterInput, now = new Date()): Promise<{ participantId: string; sessionToken: string }> {
+async function openSession(email: string, name: string, headers: Headers) {
+  const auth = await getVisitorAuth();
+  const password = randomBytes(24).toString("hex");
+  try {
+    return await auth.api.signUpEmail({ body: { email, password, name }, headers, returnHeaders: true });
+  } catch (e) {
+    if (!(e instanceof APIError) || !codeOf(e).includes("USER_ALREADY_EXISTS")) throw e;
+  }
+  const ctx = await auth.$context;
+  const found = await ctx.internalAdapter.findUserByEmail(email);
+  if (!found) throw new AppError("INTERNAL", "We couldn't sign you in. Please try again.", 500);
+  await ctx.internalAdapter.updatePassword(found.user.id, await ctx.password.hash(password));
+  return auth.api.signInEmail({ body: { email, password }, headers, returnHeaders: true });
+}
+
+/**
+ * Register a participant with a name and an email or mobile number, and sign them in. There is no password and no
+ * code sent to the contact, so the contact is not proven to be theirs (`identityVerified` stays false; only Google
+ * sign-in sets it). Someone who comes back with a contact that is already registered is signed in to the same entry.
+ */
+export async function registerParticipant(input: RegisterInput, now = new Date()): Promise<AuthResult> {
   if (input.termsConsent !== true) throw new AppError("CONSENT_REQUIRED", "Please accept the campaign terms.", 400);
   // The same checks the form runs, repeated here because the browser can be bypassed.
   const badName = nameError(input.name);
@@ -54,28 +76,33 @@ export async function registerParticipant(input: RegisterInput, now = new Date()
   const name = cleanName(input.name);
   const badContact = contactError(input.channel, input.contact);
   if (badContact) throw new AppError(input.channel === "email" ? "INVALID_EMAIL" : "INVALID_PHONE", `${badContact}.`, 400);
-  const badPassword = passwordError(input.password, { name, contact: input.contact });
-  if (badPassword) throw new AppError("WEAK_PASSWORD", `${badPassword}.`, 400);
   const identity = identityOf(input.channel, input.contact);
 
-  const campaign = await Campaign.findOne({ slug: String(input.slug).toLowerCase(), status: "live" });
-  if (!campaign) throw new AppError("CAMPAIGN_NOT_LIVE", "This campaign isn't open right now.", 409);
+  const campaign = await Campaign.findOne({ slug: String(input.slug).toLowerCase() });
+  if (!campaign) throw new AppError("CAMPAIGN_NOT_FOUND", "We couldn't find this campaign.", 404);
 
-  const alreadyMsg = `This ${input.channel === "email" ? "email" : "mobile number"} is already registered. Sign in instead, or ask the iZhinga team at the stall.`;
-  if (await Participant.exists({ campaignId: campaign._id, ...identity.filter })) throw new AppError("ALREADY_REGISTERED", alreadyMsg, 409);
+  const email = visitorLoginEmail(input.channel, input.contact);
+  const existing = await Participant.findOne({ campaignId: campaign._id, ...identity.filter }).select("_id name");
+  if (existing) {
+    // Returning visitor: same entry, new session.
+    const signed = await openSession(email, existing.name, input.headers);
+    await Participant.updateOne({ _id: existing._id }, { $set: { authUserId: signed.response.user.id } });
+    return { participantId: String(existing._id), cookies: signed.headers };
+  }
+  if (campaign.status !== "live") throw new AppError("CAMPAIGN_NOT_LIVE", "This campaign isn't open right now.", 409);
 
   const scan = input.anonymousSession
     ? await EventLog.findOne({ campaignId: campaign._id, anonymousSession: input.anonymousSession }).sort({ createdAt: -1 })
     : null;
 
-  let participant;
+  const signed = await openSession(email, name, input.headers);
   try {
-    participant = await Participant.create({
+    const participant = await Participant.create({
       campaignId: campaign._id,
+      authUserId: signed.response.user.id,
       name,
       authMethod: identity.authMethod,
       ...identity.fields,
-      passwordHash: await bcrypt.hash(input.password, cost()),
       identityVerified: false,
       registeredAt: now,
       ...(scan?.source ? { source: scan.source } : {}),
@@ -86,44 +113,13 @@ export async function registerParticipant(input: RegisterInput, now = new Date()
         marketingAt: input.marketingConsent ? now : undefined,
       },
     });
+    return { participantId: String(participant._id), cookies: signed.headers };
   } catch (e) {
-    // Two requests for the same contact at once: the unique index lets only one through.
-    if ((e as { code?: number })?.code === 11000) throw new AppError("ALREADY_REGISTERED", alreadyMsg, 409);
+    // Two requests for the same contact at once: the unique index lets only one through; use the winner's entry.
+    if ((e as { code?: number })?.code === 11000) {
+      const winner = await Participant.findOne({ campaignId: campaign._id, ...identity.filter }).select("_id");
+      if (winner) return { participantId: String(winner._id), cookies: signed.headers };
+    }
     throw e;
   }
-
-  return { participantId: String(participant._id), sessionToken: await createSession(String(participant._id), String(campaign._id), now) };
-}
-
-export type LoginInput = { slug: string; channel: Channel; contact: string; password: string };
-
-const wrong = () => new AppError("INVALID_CREDENTIALS", "That email or mobile number and password don't match. Check them and try again.", 401);
-
-/** Sign a registered participant back in. The error is the same whether the contact or the password is wrong. */
-export async function loginParticipant(input: LoginInput, now = new Date()): Promise<{ participantId: string; sessionToken: string }> {
-  const campaign = await Campaign.findOne({ slug: String(input.slug).toLowerCase() });
-  let identity;
-  try {
-    identity = identityOf(input.channel, input.contact);
-  } catch {
-    await bcrypt.compare(String(input.password ?? ""), DUMMY_HASH);
-    throw wrong();
-  }
-  const p = campaign ? await Participant.findOne({ campaignId: campaign._id, ...identity.filter }) : null;
-  if (!p || !p.passwordHash) {
-    await bcrypt.compare(String(input.password ?? ""), DUMMY_HASH); // keep timing similar for unknown contacts
-    throw wrong();
-  }
-  if (p.lockedUntil && p.lockedUntil > now) throw new AppError("LOCKED", "Too many failed attempts. Try again in a few minutes.", 429);
-
-  if (!(await bcrypt.compare(String(input.password ?? "").slice(0, 200), p.passwordHash))) {
-    // Atomic count, so parallel guesses cannot all slip under the limit.
-    const after = await Participant.findOneAndUpdate({ _id: p._id }, { $inc: { failedLogins: 1 } }, { returnDocument: "after" });
-    if (after && after.failedLogins >= MAX_FAILED) {
-      await Participant.updateOne({ _id: p._id }, { $set: { failedLogins: 0, lockedUntil: new Date(now.getTime() + LOCK_MS) } });
-    }
-    throw wrong();
-  }
-  await Participant.updateOne({ _id: p._id }, { $set: { failedLogins: 0 }, $unset: { lockedUntil: "" } });
-  return { participantId: String(p._id), sessionToken: await createSession(String(p._id), String(campaign!._id), now) };
 }

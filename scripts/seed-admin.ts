@@ -15,7 +15,7 @@ async function main() {
   await syncAllIndexes();
 
   if (!(await StaffUser.findOne({ email: email.toLowerCase() }))) {
-    await createStaffUser({ email, password, role: "admin", name: "Administrator" });
+    await createStaffUser({ email, password, name: "Administrator" });
     console.log("Created admin", email);
   } else {
     console.log("Admin already exists", email);

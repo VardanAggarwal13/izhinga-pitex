@@ -9,7 +9,7 @@ export function StaffNav({ isAdmin }: { isAdmin: boolean }) {
   const items = [
     { href: "/staff", label: "Check-in", active: path === "/staff" },
     { href: "/staff/claims", label: "Claims", active: path.startsWith("/staff/claims") },
-    ...(isAdmin ? [{ href: "/admin", label: "Admin", active: false }] : []),
+    ...(isAdmin ? [{ href: "/admin/dashboard", label: "Admin", active: false }] : []),
   ];
   return (
     <nav aria-label="Stall" className="flex w-full min-w-0 items-center gap-1.5 rounded-full bg-white/70 p-1 shadow-[inset_0_1px_0_#fff,0_0_0_1px_rgba(150,160,225,.3)] ">

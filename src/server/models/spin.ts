@@ -17,4 +17,6 @@ const schema = new Schema(
 );
 schema.index({ campaignId: 1, participantId: 1, attempt: 1 }, { unique: true });
 schema.index({ batchId: 1, slot: 1 }, { unique: true });
+schema.index({ campaignId: 1, createdAt: -1, _id: -1 });
+schema.index({ participantId: 1, attempt: 1 });
 export const Spin = define("Spin", schema);

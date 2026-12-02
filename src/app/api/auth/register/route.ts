@@ -3,7 +3,8 @@ import { cookies } from "next/headers";
 import { assertSameOrigin, getClientIp, handle, ok, rateLimit } from "@/lib/http";
 import { connectDb } from "@/lib/db/connect";
 import { registerParticipant } from "@/server/services/auth/register";
-import { SESSION_COOKIE, SESSION_TTL_MS } from "@/server/services/auth/session";
+import { getParticipantState } from "@/server/services/participant";
+import { applyAuthCookies } from "@/lib/auth/cookies";
 
 export const runtime = "nodejs";
 
@@ -12,7 +13,6 @@ const body = z.object({
   name: z.string().trim().min(1).max(60),
   channel: z.enum(["email", "phone"]),
   contact: z.string().trim().min(5).max(254),
-  password: z.string().min(8).max(72),
   termsConsent: z.literal(true),
   marketingConsent: z.boolean().optional(),
 });
@@ -24,14 +24,7 @@ export const POST = handle(async (requestId, req: Request) => {
   const input = body.parse(await req.json());
   await connectDb();
   const anonymousSession = (await cookies()).get("pitex_anon")?.value;
-  const { participantId, sessionToken } = await registerParticipant({ ...input, anonymousSession });
-  const res = ok({ participantId }, requestId);
-  res.cookies.set(SESSION_COOKIE, sessionToken, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_TTL_MS / 1000,
-  });
-  return res;
+  const { participantId, cookies: authCookies } = await registerParticipant({ ...input, anonymousSession, headers: req.headers });
+  const state = await getParticipantState(participantId);
+  return applyAuthCookies(ok({ participantId, state }, requestId), authCookies);
 });

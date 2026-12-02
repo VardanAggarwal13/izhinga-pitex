@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
-import { BadgePercent, Gift, RefreshCw, type LucideIcon } from "lucide-react";
+import { BadgePercent, Clover, Gift, type LucideIcon } from "lucide-react";
 import { REWARD_LABELS } from "@/server/services/campaign-labels";
 import { WHEEL_COLORS } from "./ui";
 
@@ -11,14 +11,14 @@ const SECTOR_IMAGE: Record<string, { src: string; w: number; h: number }> = {
   MILES: { src: "/brand/ref/r-miles.webp", w: 360, h: 308 },
   LUCKY: { src: "/brand/ref/r-lucky.webp", w: 360, h: 223 },
 };
-const SECTOR_ICON: Record<string, LucideIcon> = { RETRY: RefreshCw, GIFT: Gift, COUPON: BadgePercent };
+const SECTOR_ICON: Record<string, LucideIcon> = { RETRY: Clover, GIFT: Gift, COUPON: BadgePercent };
 // Where each sector's icon and label sit, in units of the wheel width (x right, y down from the hub).
 // Each block is sized to stay inside its own wedge: clear of the logo hub, the sector dividers and the rim lights.
 const LAYOUT: Record<string, { cx: number; top: number; width: number; font: number; icon: number }> = {
   MILES: { cx: 0, top: -0.385, width: 0.34, font: 0.044, icon: 0.1 },
-  RETRY: { cx: 0.262, top: -0.165, width: 0.26, font: 0.044, icon: 0.092 },
+  RETRY: { cx: 0.262, top: -0.175, width: 0.27, font: 0.033, icon: 0.085 },
   GIFT: { cx: 0.158, top: 0.106, width: 0.25, font: 0.039, icon: 0.078 },
-  COUPON: { cx: -0.158, top: 0.106, width: 0.25, font: 0.039, icon: 0.078 },
+  COUPON: { cx: -0.158, top: 0.098, width: 0.26, font: 0.035, icon: 0.072 },
   LUCKY: { cx: -0.272, top: -0.195, width: 0.27, font: 0.042, icon: 0.1 },
 };
 const ORDER = REWARD_LABELS.map((r) => r.key);
@@ -37,7 +37,7 @@ const getReduced = () => window.matchMedia(REDUCED_QUERY).matches;
  * Presentational 3D wheel. It never decides anything: it animates to the outcome the server returned.
  * Segment i is centred at i*72deg from the top; the pin is at the top.
  */
-export function Wheel({ outcome, onDone, large = false }: { outcome: string | null; onDone?: () => void; large?: boolean }) {
+export function Wheel({ outcome, onDone, large = false, onSpin, spinDisabled = false }: { outcome: string | null; onDone?: () => void; large?: boolean; onSpin?: () => void; spinDisabled?: boolean }) {
   const reduced = useSyncExternalStore(subscribeReduced, getReduced, () => false);
   const [finished, setFinished] = useState(false);
   const doneRef = useRef(onDone);
@@ -56,7 +56,7 @@ export function Wheel({ outcome, onDone, large = false }: { outcome: string | nu
     const t = setTimeout(() => {
       setFinished(true);
       doneRef.current?.();
-    }, reduced ? 600 : 5200);
+    }, reduced ? 400 : 3000);
     return () => clearTimeout(t);
   }, [outcome, reduced]);
 
@@ -65,7 +65,7 @@ export function Wheel({ outcome, onDone, large = false }: { outcome: string | nu
   const shade = "radial-gradient(circle at 50% 50%, rgba(255,255,255,0) 0 38%, rgba(255,255,255,.16) 39% 41%, rgba(255,255,255,0) 42%)";
 
   return (
-    <div className={`wheel-scene ${large ? "lg" : ""}`} role="img" aria-label="Prize wheel">
+    <div className={`wheel-scene ${large ? "lg" : ""}`} role="group" aria-label="Prize wheel">
       <div className="wheel-pin" aria-hidden="true" />
       <div className="wheel-tilt">
         <div className={`wheel-rim ${spinning ? "spinning" : ""}`}>
@@ -77,7 +77,7 @@ export function Wheel({ outcome, onDone, large = false }: { outcome: string | nu
             style={{
               background: `${dividers}, ${shade}, conic-gradient(from -${SEG / 2}deg, ${segments})`,
               transform: `rotate(${rotation}deg)`,
-              transition: reduced ? "none" : "transform 4s cubic-bezier(.1,.72,.1,1)",
+              transition: reduced ? "none" : "transform 2.5s cubic-bezier(.12,.8,.18,1)",
             }}
           >
             {REWARD_LABELS.map((r) => {
@@ -96,7 +96,7 @@ export function Wheel({ outcome, onDone, large = false }: { outcome: string | nu
                 >
                   <span className="mb-[0.12em] flex items-end justify-center" style={{ height: `calc(var(--w) * ${L.icon})` }} aria-hidden="true">
                     {img ? (
-                      <Image src={img.src} alt="" width={img.w} height={img.h} className="h-full w-auto object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,.3)]" />
+                      <Image src={img.src} alt="" width={img.w} height={img.h} priority className="h-full w-auto object-contain drop-shadow-[0_2px_2px_rgba(0,0,0,.3)]" />
                     ) : Icon ? (
                       <Icon strokeWidth={2.2} className="drop-shadow-[0_1px_2px_rgba(0,0,0,.35)]" style={{ width: `calc(var(--w) * ${L.icon * 0.92})`, height: `calc(var(--w) * ${L.icon * 0.92})` }} />
                     ) : null}
@@ -107,9 +107,15 @@ export function Wheel({ outcome, onDone, large = false }: { outcome: string | nu
             })}
           </div>
           <div className="wheel-gloss" aria-hidden="true" />
-          <div className="wheel-hub">
-            <Image src="/brand/logo-mark.webp" alt="" width={153} height={182} className="h-[62%] w-auto object-contain" />
-          </div>
+          {onSpin ? (
+            <button type="button" onClick={onSpin} disabled={spinDisabled} aria-label="Spin the wheel" className="wheel-hub wheel-hub-btn">
+              <Image src="/brand/logo-mark.webp" alt="" width={153} height={182} priority className="wheel-logo" />
+            </button>
+          ) : (
+            <div className="wheel-hub">
+              <Image src="/brand/logo-mark.webp" alt="" width={153} height={182} priority className="wheel-logo" />
+            </div>
+          )}
         </div>
       </div>
       <div className="wheel-floor" aria-hidden="true" />

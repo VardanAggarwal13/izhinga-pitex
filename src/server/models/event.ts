@@ -12,4 +12,6 @@ const schema = new Schema(
   timestamps,
 );
 schema.index({ campaignId: 1, createdAt: 1 });
+schema.index({ campaignId: 1, type: 1, createdAt: 1 });
+schema.index({ campaignId: 1, anonymousSession: 1, createdAt: -1 });
 export const EventLog = define("EventLog", schema);

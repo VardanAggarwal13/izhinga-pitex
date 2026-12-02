@@ -57,19 +57,23 @@ export async function confirmCheckIn(participantId: string, staffId: string, sta
 }
 
 /** Free check-in mode (configured by an admin): the participant unlocks the spin themselves. */
-export async function selfCheckIn(participantId: string): Promise<void> {
-  const p = await Participant.findById(participantId).select("campaignId");
-  if (!p) throw new AppError("NOT_FOUND", "Participant not found.", 404);
-  const campaign = await Campaign.findById(p.campaignId).select("eligibilityMode");
+export async function selfCheckIn(participantId: string, knownCampaignId?: string): Promise<void> {
+  const campaignId =
+    knownCampaignId ??
+    String((await Participant.findById(participantId).select("campaignId").lean<{ campaignId: unknown } | null>())?.campaignId ?? "");
+  if (!campaignId) throw new AppError("NOT_FOUND", "Participant not found.", 404);
+  const campaign = await Campaign.findById(campaignId).select("eligibilityMode").lean<{ eligibilityMode?: string } | null>();
   if (campaign?.eligibilityMode !== "free_checkin") {
     throw new AppError("FORBIDDEN", "Please ask the stall team to check you in.", 403);
   }
-  const newly = await markEligible(participantId, null);
-  await ActivityLog.updateOne(
-    { participantId: p._id, activityKey: "checkin", status: "self_reported" },
-    { $setOnInsert: { campaignId: p.campaignId, actor: "participant", evidence: { mode: "free_checkin" } } },
-    { upsert: true },
-  );
+  const [newly] = await Promise.all([
+    markEligible(participantId, null),
+    ActivityLog.updateOne(
+      { participantId, activityKey: "checkin", status: "self_reported" },
+      { $setOnInsert: { campaignId, actor: "participant", evidence: { mode: "free_checkin" } } },
+      { upsert: true },
+    ),
+  ]);
   if (newly) {
     await AuditLog.create({ actorLabel: "participant", action: "participant.free_check_in", entity: "participant", entityId: participantId });
   }

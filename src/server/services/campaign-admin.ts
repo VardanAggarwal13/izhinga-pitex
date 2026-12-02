@@ -2,6 +2,7 @@ import { z } from "zod";
 import { AppError } from "@/lib/http";
 import { Campaign, RewardConfig, type CampaignStatus } from "@/server/models";
 import { audit, type AuditActor } from "./audit";
+import { invalidateCampaignCache } from "./campaign";
 import { getReadiness } from "./readiness";
 
 const httpsUrl = z.union([z.literal(""), z.string().url().max(500).refine((u) => u.startsWith("https://"), "Must be an https:// link")]);
@@ -61,6 +62,7 @@ export async function updateCampaign(id: string, patch: unknown, actor: AuditAct
     else $set[k] = v;
   }
   await Campaign.updateOne({ _id: id }, { $set });
+  invalidateCampaignCache(c.slug);
   await audit({ actor, action: "campaign.update", entity: "campaign", entityId: id, diff: p });
 }
 
@@ -83,5 +85,6 @@ export async function setCampaignStatus(id: string, status: CampaignStatus, acto
     if (!r.ready) throw new AppError("NOT_READY", `Cannot go live yet. Missing: ${r.missing.join(", ")}.`, 409);
   }
   await Campaign.updateOne({ _id: id }, { $set: { status }, $unset: status === "live" ? { pauseReason: "" } : {} });
+  invalidateCampaignCache(c.slug);
   await audit({ actor, action: "campaign.status", entity: "campaign", entityId: id, diff: { from: c.status, to: status } });
 }

@@ -1,6 +1,7 @@
 import { adminPage } from "@/lib/auth/admin-page";
 import { getActivitySummary } from "@/server/services/admin-spins";
 import { DataTable, EmptyState, PageHeader, Panel } from "@/components/admin/ui";
+import { AutoRefresh } from "@/components/admin/AutoRefresh";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
   const rows = await getActivitySummary(selected.id);
   return (
     <>
-      <PageHeader title="Activities" description="Optional promotions never affect the reward. A click is not proof of a follow, install or rating." />
+      <PageHeader title="Activities" description="Optional promotions never affect the reward. A click is not proof of a follow, install or rating." action={<AutoRefresh />} />
       <Panel>
         <DataTable
           columns={["Activity", "Link clicks", "Self-reported", "Independently verified"]}
@@ -29,7 +30,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
             r.key === "checkin" ? r.verified : "Not verified",
           ])}
         />
-        <p className="mt-3 text-xs text-slate-500">Stall check-in is the only independently verified activity (staff confirmation). Self-reported check-ins come from free check-in mode.</p>
+        <p className="mt-3 text-xs text-body">Stall check-in is the only independently verified activity (staff confirmation). Self-reported check-ins come from free check-in mode.</p>
       </Panel>
     </>
   );

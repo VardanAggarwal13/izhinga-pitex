@@ -16,4 +16,5 @@ const schema = new Schema(
   },
   timestamps,
 );
+schema.index({ campaignId: 1, type: 1, status: 1 });
 export const Outbox = define("Outbox", schema);

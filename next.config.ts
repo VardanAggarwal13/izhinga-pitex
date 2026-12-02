@@ -54,6 +54,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // The team signs in at /admin only: the older addresses lead there.
+      { source: "/staff/login", destination: "/admin", permanent: false },
+      { source: "/staff", destination: "/admin/check-in", permanent: false },
+      { source: "/staff/claims", destination: "/admin/claims", permanent: false },
+      { source: "/admin/dashboard", destination: "/admin", permanent: false },
       { source: `/c/${DEFAULT_SLUG}`, destination: "/", permanent: false },
       { source: `/c/${DEFAULT_SLUG}/:page(register|activities|spin|reward|rewards|about)`, destination: "/:page", permanent: false },
     ];
@@ -63,6 +68,8 @@ const nextConfig: NextConfig = {
       { source: "/:path*", headers: securityHeaders },
       // API responses (sessions, claims) must never be cached by browsers or CDNs.
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store" }] },
+      // The one exception: the public campaign details are identical for everyone, so the CDN may keep them briefly.
+      { source: "/api/campaigns/:slug", headers: [{ key: "Cache-Control", value: "public, s-maxage=30, stale-while-revalidate=120" }] },
     ];
   },
   turbopack: {

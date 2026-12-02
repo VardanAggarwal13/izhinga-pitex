@@ -1,19 +1,17 @@
 import { Schema } from "mongoose";
-import { define, ObjectId, timestamps } from "./helpers";
+import { define } from "./helpers";
 
+/**
+ * Read-only view of better-auth's admin users (collection `admin_user`), for queries that join admins to
+ * campaign data. Accounts are created and changed only through better-auth (see services/auth/staff.ts).
+ */
 const schema = new Schema(
   {
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    email: String,
     name: String,
-    passwordHash: { type: String, required: true },
-    role: { type: String, enum: ["admin", "staff"], required: true },
+    role: String,
     active: { type: Boolean, default: true },
-    campaignScopes: { type: [ObjectId], default: [] },
-    mfaSecret: String,
-    mfaEnabled: { type: Boolean, default: false },
-    failedLogins: { type: Number, default: 0 },
-    lockedUntil: Date,
   },
-  timestamps,
+  { collection: "admin_user", strict: false, timestamps: true, autoIndex: false },
 );
 export const StaffUser = define("StaffUser", schema);

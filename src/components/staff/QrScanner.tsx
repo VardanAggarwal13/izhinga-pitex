@@ -47,14 +47,24 @@ export function QrScanner({ onCode }: { onCode: (code: string) => void }) {
     }
   }
 
+  function stop() {
+    stream.current?.getTracks().forEach((t) => t.stop());
+    stream.current = null;
+    setState("idle");
+  }
+
   return (
     <div>
       <video ref={video} playsInline muted className={`mx-auto mb-3 w-full max-w-xs rounded-xl bg-black ${state === "scanning" ? "" : "hidden"}`} />
-      {state !== "scanning" ? (
+      {state === "scanning" ? (
+        <button type="button" onClick={stop} className="min-h-11 rounded-lg border border-[#dbe4ef] bg-white px-4 text-sm font-semibold">
+          Stop camera
+        </button>
+      ) : (
         <button type="button" onClick={start} className="min-h-11 rounded-lg border border-[#dbe4ef] bg-white px-4 text-sm font-semibold">
           Scan QR with camera
         </button>
-      ) : null}
+      )}
       {state === "unsupported" ? <p className="mt-2 text-sm text-slate-600">This browser can&apos;t scan QR codes. Type the code instead.</p> : null}
       {state === "error" ? <p role="alert" className="mt-2 text-sm text-[#a0073f]">Camera unavailable (it needs HTTPS and permission). Type the code instead.</p> : null}
     </div>

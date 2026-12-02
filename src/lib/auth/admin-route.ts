@@ -8,7 +8,7 @@ import type { AuditActor } from "@/server/services/audit";
 type Args<P> = { ctx: StaffContext; actor: AuditActor; req: Request; requestId: string; params: P };
 
 /**
- * Wrap an admin-only API route: origin check on mutations, DB connection, admin role (with MFA) and
+ * Wrap an admin-only API route: origin check on mutations, DB connection, admin role and
  * the standard response envelope. `fn` returns the `data` payload.
  */
 function routeFor<P>(roles: Role[], fn: (a: Args<P>) => Promise<unknown>) {
@@ -26,9 +26,9 @@ export function adminRoute<P = Record<string, string>>(fn: (a: Args<P>) => Promi
   return routeFor<P>(["admin"], fn);
 }
 
-/** Same wrapper for stall routes that admins and staff may both call. */
+/** The stall-desk routes (check-in, claims): same admin-only wrapper. */
 export function staffRoute<P = Record<string, string>>(fn: (a: Args<P>) => Promise<unknown>) {
-  return routeFor<P>(["admin", "staff"], fn);
+  return routeFor<P>(["admin"], fn);
 }
 
 export function pageParams(req: Request, defaults = { page: 1, pageSize: 25 }) {

@@ -15,7 +15,7 @@ export function Wordmark({ suffix, tone = "dark" }: { suffix?: React.ReactNode; 
       <span className={`text-[1.35rem] font-extrabold tracking-[-0.03em] sm:text-2xl ${light ? "text-white" : "text-[#14185A]"}`}>iZhinga</span>
       {suffix ? (
         <>
-          <span className={`ml-2.5 whitespace-nowrap rounded-full px-2.5 py-[3px] text-[0.6875rem] font-extrabold tracking-wide ${light ? "bg-white/15 text-white/90" : "bg-[#14185A] text-white"}`}>{suffix}</span>
+          <span className={`ml-2.5 whitespace-nowrap rounded-full px-2.5 py-[0.2rem] text-[0.6875rem] font-extrabold tracking-wide ${light ? "bg-white/15 text-white/90" : "bg-[#14185A] text-white"}`}>{suffix}</span>
         </>
       ) : null}
     </span>

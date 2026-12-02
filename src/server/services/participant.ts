@@ -14,21 +14,43 @@ const RANK = { clicked: 1, self_reported: 2, verified: 3 } as const;
 
 /** Everything the participant UI needs to resume where the visitor left off. No future outcomes. */
 export async function getParticipantState(participantId: string): Promise<ParticipantState> {
-  const p = await Participant.findById(participantId);
+  const p = await Participant.findById(participantId)
+    .select("campaignId name authMethod encryptedPhone encryptedEmail eligibleAt registeredAt")
+    .lean<{
+      _id: unknown;
+      campaignId: unknown;
+      name: string;
+      authMethod?: string;
+      encryptedPhone?: string;
+      encryptedEmail?: string;
+      eligibleAt?: Date;
+      registeredAt?: Date;
+    } | null>();
   if (!p) throw new AppError("UNAUTHENTICATED", "Please register to continue.", 401);
-  const campaign = await Campaign.findById(p.campaignId);
-  if (!campaign) throw new AppError("NOT_FOUND", "Campaign not found.", 404);
 
-  const [logs, spins, claims] = await Promise.all([
-    ActivityLog.find({ participantId: p._id, activityKey: { $ne: "checkin" } }),
-    Spin.find({ participantId: p._id }).sort({ attempt: 1 }),
-    Claim.find({ participantId: p._id }),
+  const [campaign, logs, spins, claims] = await Promise.all([
+    Campaign.findById(p.campaignId)
+      .select("slug title status bonusEnabled")
+      .lean<{ slug: string; title: string; status: string; bonusEnabled: boolean } | null>(),
+    ActivityLog.find({ participantId: p._id, activityKey: { $ne: "checkin" } })
+      .select("activityKey status")
+      .lean<{ activityKey: string; status: string }[]>(),
+    Spin.find({ participantId: p._id })
+      .select("attempt outcome createdAt")
+      .sort({ attempt: 1 })
+      .lean<{ _id: unknown; attempt: number; outcome: string; createdAt: Date }[]>(),
+    Claim.find({ participantId: p._id })
+      .select("type status displayCode expiresAt")
+      .lean<{ _id: unknown; type: string; status: string; displayCode: string; expiresAt?: Date }[]>(),
   ]);
+  if (!campaign) throw new AppError("NOT_FOUND", "Campaign not found.", 404);
 
   const activities: ParticipantState["activities"] = {};
   for (const l of logs) {
     const cur = activities[l.activityKey];
-    if (!cur || RANK[l.status as keyof typeof RANK] > RANK[cur]) activities[l.activityKey] = l.status;
+    if (!cur || RANK[l.status as keyof typeof RANK] > RANK[cur]) {
+      activities[l.activityKey] = l.status as "clicked" | "self_reported" | "verified";
+    }
   }
 
   return {
@@ -37,7 +59,7 @@ export async function getParticipantState(participantId: string): Promise<Partic
       name: p.name,
       maskedContact: maskedContact(p),
       eligible: Boolean(p.eligibleAt),
-      registeredAt: p.registeredAt ? p.registeredAt.toISOString() : null,
+      registeredAt: p.registeredAt ? new Date(p.registeredAt).toISOString() : null,
     },
     campaign: {
       slug: campaign.slug,
@@ -50,14 +72,14 @@ export async function getParticipantState(participantId: string): Promise<Partic
       id: String(s._id),
       attempt: s.attempt,
       outcome: s.outcome,
-      createdAt: s.createdAt.toISOString(),
+      createdAt: new Date(s.createdAt).toISOString(),
     })),
     rewards: claims.map((c) => ({
       id: String(c._id),
       type: c.type,
       status: c.status,
       displayCode: c.displayCode,
-      expiresAt: c.expiresAt ? c.expiresAt.toISOString() : null,
+      expiresAt: c.expiresAt ? new Date(c.expiresAt).toISOString() : null,
     })),
   };
 }

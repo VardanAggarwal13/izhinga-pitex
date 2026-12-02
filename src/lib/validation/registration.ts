@@ -20,8 +20,8 @@ export function nameError(input: string): string | null {
   if (!v) return "Please enter your full name";
   if (v.length < NAME_MIN) return `Your name needs at least ${NAME_MIN} letters`;
   if (v.length > NAME_MAX) return `Your name can be at most ${NAME_MAX} characters`;
-  // Letters in any language, plus spaces, dots, apostrophes and hyphens. No digits, symbols, emails or links.
-  if (!/^[\p{L}\p{M}][\p{L}\p{M} .'’-]*$/u.test(v)) return "Use letters only. Digits and symbols aren't allowed in a name";
+  // Letters in any language and single spaces between words. No digits, symbols, emails or links.
+  if (!/^[\p{L}\p{M}]+( [\p{L}\p{M}]+)*$/u.test(v)) return "Use letters only. Digits and symbols aren't allowed in a name";
   return null;
 }
 
@@ -46,6 +46,7 @@ export function mobileError(input: string): string | null {
 export function emailError(input: string): string | null {
   const v = String(input ?? "").trim();
   if (!v) return "Enter your email address";
+  if (/\s/.test(v)) return "An email address can't contain spaces";
   if (v.length > 254) return "That email address is too long";
   if (!v.includes("@")) return "An email address needs an @ (for example name@example.com)";
   return normalizeEmail(v) ? null : "Enter a valid email address, like name@example.com";
@@ -55,23 +56,10 @@ export function contactError(channel: "email" | "phone", input: string): string 
   return channel === "email" ? emailError(input) : mobileError(input);
 }
 
-const COMMON = new Set([
-  "password", "password1", "password12", "password123", "passw0rd", "12345678", "123456789", "1234567890", "qwerty123", "qwertyuiop",
-  "iloveyou", "11111111", "00000000", "abcd1234", "abc12345", "welcome1", "welcome123", "admin123", "letmein1", "izhinga123",
-]);
-
-/** Rules for a NEW password (sign-up). Sign-in only checks that something was typed. */
-export function passwordError(password: string, ctx: { name?: string; contact?: string } = {}): string | null {
+/** Rule for a NEW password (sign-up): at least 8 characters, nothing else. Sign-in only checks that something was typed. */
+export function passwordError(password: string): string | null {
   const v = String(password ?? "");
   if (v.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters`;
   if (v.length > PASSWORD_MAX) return `Use at most ${PASSWORD_MAX} characters`;
-  if (/^\s|\s$/.test(v)) return "A password can't start or end with a space";
-  if (!/[A-Za-z\p{L}]/u.test(v) || !/\d/.test(v)) return "Include at least one letter and one number";
-  const lower = v.toLowerCase();
-  if (COMMON.has(lower) || /^(.)\1+$/.test(v)) return "That password is too easy to guess. Choose another";
-  const contact = String(ctx.contact ?? "").trim().toLowerCase();
-  const local = contact.split("@")[0];
-  if (contact && (lower === contact || (local.length >= 4 && lower === local))) return "Your password can't be the same as your email or number";
-  if (ctx.name && cleanName(ctx.name).length >= 4 && lower === cleanName(ctx.name).toLowerCase()) return "Your password can't be the same as your name";
   return null;
 }

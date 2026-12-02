@@ -45,12 +45,12 @@ export default async function RewardsPage({ searchParams }: { searchParams: Prom
                 rows={REWARD_LABELS.map((r) => [r.label, `${weights[r.key] ?? 0}%`, (weights[r.key] ?? 0) / 5])}
               />
             </div>
-            <p className="mt-3 text-xs text-slate-500">Changing rewards after the first spin is not allowed. Create a new campaign for new rules.</p>
+            <p className="mt-3 text-xs text-body">Changing rewards after the first spin is not allowed. Create a new campaign for new rules.</p>
           </>
         ) : (
           <>
-            <p className="mb-3 text-sm text-slate-600">
-              Each batch is 20 spins, so weights must be multiples of 5 and add up to exactly 100. Saving creates a new rules version. Bonus (Try Again) spins stay off until the business approves their rules.
+            <p className="mb-3 text-sm text-body">
+              Each batch is 20 spins, so weights must be multiples of 5 and add up to exactly 100. Saving creates a new rules version. Bonus spins (after “Oops! Better luck next time”) stay off until the business approves their rules.
             </p>
             <ApiForm
               endpoint="/api/admin/reward-configs"

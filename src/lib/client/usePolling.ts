@@ -36,11 +36,13 @@ export function usePolling(fn: () => void | Promise<unknown>, ms: number, enable
     };
 
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
     loop();
     return () => {
       stopped = true;
       if (timer) clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
     };
   }, [ms, enabled]);
 }

@@ -59,16 +59,16 @@ function CheckIn({ campaignId }: { campaignId: string }) {
       {items.length === 0 ? <p className="rounded-xl bg-[#f5f8fc] p-4 text-center text-sm text-slate-500">{q.trim() ? "No one matches." : "No one is waiting."}</p> : null}
       <ul>
         {items.map((p) => (
-          <li key={p.id} className="flex items-center justify-between gap-3 border-b border-[#edf1f6] py-3 last:border-0">
-            <div>
-              <div className="font-semibold">{p.name}</div>
-              <div className="font-mono text-xs text-slate-500">{p.maskedContact}</div>
+          <li key={p.id} className="flex flex-col gap-2.5 border-b border-[#edf1f6] py-3 last:border-0 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-semibold">{p.name}</div>
+              <div className="truncate font-mono text-xs text-slate-500">{p.maskedContact}</div>
             </div>
             {p.eligible ? (
-              <span className="flex items-center gap-1 text-sm font-semibold text-[#167b63]"><CheckCircle2 size={18} /> Checked in</span>
+              <span className="flex shrink-0 items-center gap-1 text-sm font-semibold text-[#167b63]"><CheckCircle2 size={18} /> Checked in</span>
             ) : (
-              <button type="button" className={btnPrimary} disabled={busyId === p.id} onClick={() => confirm(p.id)}>
-                Confirm participation
+              <button type="button" className={`${btnPrimary} w-full shrink-0 sm:w-auto`} disabled={busyId === p.id} onClick={() => confirm(p.id)}>
+                {busyId === p.id ? "Checking in…" : "Confirm participation"}
               </button>
             )}
           </li>
@@ -131,9 +131,11 @@ function Redeem({ campaignId }: { campaignId: string }) {
           <p className="text-sm text-slate-600">For {claim.participantName || "participant"} · <span className="font-mono">{claim.displayCode}</span></p>
           <p className="mt-1 text-sm">Status: <Badge tone={claim.status === "pending" ? "info" : claim.status === "claimed" ? "good" : "bad"}>{claim.status}</Badge>{claim.expiresAt ? <span className="ml-2 text-xs text-slate-500">valid until {formatIst(claim.expiresAt)} IST</span> : null}</p>
           {digital ? <p className="mt-2 text-sm text-slate-600">This reward is issued digitally; nothing to hand over.</p> : null}
+          {!digital && claim.status === "claimed" ? <p className="mt-2 text-sm font-medium text-[#8a5a00]">Already claimed earlier. Do not hand over again.</p> : null}
+          {!digital && claim.status === "expired" ? <p className="mt-2 text-sm font-medium text-[#a0073f]">This reward has expired and cannot be redeemed.</p> : null}
           {claim.status === "pending" && !digital ? (
             <button type="button" className={`${btnPrimary} mt-3 w-full`} disabled={busy} onClick={redeem}>
-              I have handed over the reward: mark claimed
+              {busy ? "Marking claimed…" : "I have handed over the reward: mark claimed"}
             </button>
           ) : null}
         </div>

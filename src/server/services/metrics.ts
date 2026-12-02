@@ -58,7 +58,7 @@ export async function getOverview(f: OverviewFilter): Promise<OverviewDTO> {
   const { campaignId, r, pf, spinMatch, claimMatch } = await resolveFilters(f);
   const scanMatch = { campaignId, type: "scan", ...(f.source ? { source: f.source } : {}), ...(r ? { createdAt: r } : {}) };
 
-  const [registrations, eligible, spinGroups, claimGroups, scans, stock, couponGroups, milesGroups, dailyRegs, dailySpins] =
+  const [registrations, eligible, spinGroups, claimGroups, scanFacets, stock, couponGroups, milesGroups, dailyRegs, dailySpins, campaignDoc] =
     await Promise.all([
       Participant.countDocuments({ ...pf, ...(r ? { registeredAt: r } : {}) }),
       Participant.countDocuments({ ...pf, eligibleAt: r ?? { $exists: true } }),
@@ -66,8 +66,19 @@ export async function getOverview(f: OverviewFilter): Promise<OverviewDTO> {
       Claim.aggregate([{ $match: claimMatch }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
       f.staffId
         ? Promise.resolve(null)
-        : Promise.all([EventLog.countDocuments(scanMatch), EventLog.distinct("anonymousSession", scanMatch)]),
-      Inventory.find({ campaignId }).sort({ sku: 1 }),
+        : EventLog.aggregate<{ raw: { n: number }[]; distinct: { n: number }[] }>([
+            { $match: scanMatch },
+            {
+              $facet: {
+                raw: [{ $count: "n" }],
+                distinct: [{ $group: { _id: "$anonymousSession" } }, { $count: "n" }],
+              },
+            },
+          ]),
+      Inventory.find({ campaignId })
+        .select("sku outcome label available reserved fulfilled")
+        .sort({ sku: 1 })
+        .lean<{ sku: string; outcome: string; label?: string; available: number; reserved: number; fulfilled: number }[]>(),
       Coupon.aggregate([{ $match: { campaignId } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
       Outbox.aggregate([{ $match: { campaignId, type: "MILES_CREDIT" } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
       Participant.aggregate([
@@ -78,6 +89,7 @@ export async function getOverview(f: OverviewFilter): Promise<OverviewDTO> {
         { $match: { ...spinMatch, attempt: 1 } },
         { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "Asia/Kolkata" } }, n: { $sum: 1 } } },
       ]),
+      Campaign.findById(campaignId).select("configVersion").lean<{ configVersion: number } | null>(),
     ]);
 
   const first: Record<string, number> = {};
@@ -91,9 +103,17 @@ export async function getOverview(f: OverviewFilter): Promise<OverviewDTO> {
   }
 
   // Targets follow the active reward configuration (default: spec §5 composition).
-  const campaignDoc = await Campaign.findById(campaignId).select("configVersion");
-  const cfg = campaignDoc ? await RewardConfig.findOne({ campaignId, version: campaignDoc.configVersion }) : null;
-  const composition = (cfg && compositionFromWeights(Object.fromEntries(cfg.weights as Map<string, number>))) || BATCH_COMPOSITION;
+  const cfg = campaignDoc
+    ? await RewardConfig.findOne({ campaignId, version: campaignDoc.configVersion })
+        .select("weights")
+        .lean<{ weights?: Map<string, number> | Record<string, number> } | null>()
+    : null;
+  const rawWeights = cfg?.weights
+    ? cfg.weights instanceof Map
+      ? Object.fromEntries(cfg.weights)
+      : cfg.weights
+    : null;
+  const composition = (rawWeights && compositionFromWeights(rawWeights)) || BATCH_COMPOSITION;
 
   const allocation = OUTCOMES.map((outcome) => {
     const actual = first[outcome] ?? 0;
@@ -111,9 +131,16 @@ export async function getOverview(f: OverviewFilter): Promise<OverviewDTO> {
   for (const d of dailyRegs) days.set(d._id, { registrations: d.n, firstSpins: 0 });
   for (const d of dailySpins) days.set(d._id, { registrations: days.get(d._id)?.registrations ?? 0, firstSpins: d.n });
 
+  const scans = scanFacets
+    ? {
+        raw: scanFacets[0]?.raw[0]?.n ?? 0,
+        distinctSessions: scanFacets[0]?.distinct[0]?.n ?? 0,
+      }
+    : null;
+
   return {
     generatedAt: new Date().toISOString(),
-    scans: scans ? { raw: scans[0], distinctSessions: scans[1].length } : null,
+    scans,
     registrations,
     eligible,
     firstSpins,

@@ -29,7 +29,7 @@ export function maskPhone(phone: string): string {
   return "*".repeat(Math.max(0, phone.length - 4)) + last4;
 }
 
-/** Generic aliases for encrypting other small secrets (for example a TOTP secret). */
+/** Generic aliases for encrypting other small secrets (for example a token or key). */
 export { encryptPhone as encryptText, decryptPhone as decryptText };
 
 /** Deterministic HMAC of a normalised email, used for lookups and the unique (campaign, email) index. */

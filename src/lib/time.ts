@@ -11,8 +11,3 @@ export function istDayRange(fromYmd: string, toYmd: string): { from: Date; to: D
   if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) throw new Error("Invalid IST date");
   return { from, to };
 }
-
-/** "2026-01-02" for the IST calendar day containing this instant. */
-export function istDay(d: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-}

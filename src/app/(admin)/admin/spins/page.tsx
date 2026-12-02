@@ -4,6 +4,7 @@ import { formatIst } from "@/lib/client/api";
 import { listSpins } from "@/server/services/admin-spins";
 import { REWARD_LABELS } from "@/server/services/campaign-labels";
 import { Badge, DataTable, EmptyState, PageHeader, Panel } from "@/components/admin/ui";
+import { AutoRefresh } from "@/components/admin/AutoRefresh";
 import { Pager } from "@/components/admin/Pager";
 
 export const dynamic = "force-dynamic";
@@ -17,16 +18,16 @@ export default async function SpinsPage({ searchParams }: { searchParams: Promis
   const tab = (label: string, value?: string) => (
     <Link
       href={`/admin/spins?c=${selected.id}${value ? `&attempt=${value}` : ""}`}
-      className={`min-h-11 rounded-lg px-4 py-2.5 text-sm ${sp.attempt === value || (!sp.attempt && !value) ? "bg-[#eaf4ff] font-bold text-[#1587f6]" : "text-slate-600"}`}
+      className={`min-h-11 rounded-lg px-4 py-2.5 text-sm ${sp.attempt === value || (!sp.attempt && !value) ? "bg-blue-tint font-bold text-brand-blue" : "text-body"}`}
     >
       {label}
     </Link>
   );
   return (
     <>
-      <PageHeader title="Spin history" description="Read-only. Outcomes are assigned by the server and cannot be changed by anyone." />
+      <PageHeader title="Spin history" description="Read-only. Outcomes are assigned by the server and cannot be changed by anyone." action={<AutoRefresh />} />
       <Panel>
-        <div className="mb-3 flex gap-1">{tab("All")}{tab("First spins", "1")}{tab("Bonus spins", "2")}</div>
+        <div className="mb-3 flex flex-wrap gap-1 [&>a]:whitespace-nowrap">{tab("All")}{tab("First spins", "1")}{tab("Bonus spins", "2")}</div>
         <DataTable
           columns={["When (IST)", "Participant", "Mobile", "Spin", "Outcome", "Claim"]}
           rows={items.map((s) => [

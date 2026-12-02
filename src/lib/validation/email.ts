@@ -11,6 +11,8 @@ export function normalizeEmail(input: string): string | null {
   let local = raw.slice(0, at);
   let domain = raw.slice(at + 1);
   if (!/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(domain)) return null;
+  // The last part of the domain (.com, .in, .co.uk ...) is letters only and at least two long.
+  if (!/\.[a-z]{2,}$/.test(domain)) return null;
   if (!/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/.test(local) || local.startsWith(".") || local.endsWith(".") || local.includes("..")) return null;
   if (domain === "googlemail.com") domain = "gmail.com";
   local = local.split("+")[0];

@@ -2,152 +2,139 @@ import { campaignHome } from "@/lib/client/paths";
 import Link from "next/link";
 import { ArrowRight, Calendar, MapPin, Navigation, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 import { Shell } from "@/components/customer/ui";
+import { AboutDesktop } from "@/components/customer/AboutDesktop";
 
 /*
- * About iZhinga. The wording and structure follow the sections on the main iZhinga site
- * (Meet iZhinga, Local Guru, Better bookings and Live Travel Mode), in the same typography.
+ * About iZhinga. The wording follows the sections on the main iZhinga site (Meet iZhinga, Local Guru, Better bookings and
+ * Live Travel Mode). The page is laid out as an itinerary: a dashed route runs down the page and each section is a stop on it.
  */
 const APP_URL = "https://play.google.com/store/apps/details?id=com.izhinga.travel&hl=en_IN";
 const SITE_URL = "https://izhinga.com";
 
 const PILLS: { label: string; Icon: LucideIcon; tone: string }[] = [
-  { label: "Plan with confidence", Icon: MapPin, tone: "bg-purple-50 text-purple-500" },
-  { label: "Discover more", Icon: Sparkles, tone: "bg-pink-50 text-pink-500" },
-  { label: "Travel with guidance", Icon: Calendar, tone: "bg-sky-50 text-sky-500" },
+  { label: "Plan with confidence", Icon: MapPin, tone: "bg-purple-50 text-purple-600" },
+  { label: "Discover more", Icon: Sparkles, tone: "bg-pink-50 text-pink-600" },
+  { label: "Travel with guidance", Icon: Calendar, tone: "bg-sky-50 text-sky-600" },
 ];
 
+// A real sequence, so the numbers mean something.
 const STEPS = [
-  { num: "01", title: "AI finds your fit", desc: "Your interests, persona and budget shape the choices." },
-  { num: "02", title: "A score explains the match", desc: "Understand why a recommendation is relevant." },
-  { num: "03", title: "Local expertise validates", desc: "Field information, expert review and approval." },
-  { num: "04", title: "Trust signals support the choice", desc: "Izhinga Rating and useful local insights." },
+  { title: "AI finds your fit", desc: "Your interests, persona and budget shape the choices." },
+  { title: "A score explains the match", desc: "Understand why a recommendation is relevant." },
+  { title: "Local expertise validates", desc: "Field information, expert review and approval." },
+  { title: "Trust signals support the choice", desc: "Izhinga Rating and useful local insights." },
 ];
 
-/** The small pill above each section heading, as on the main site. */
-function Eyebrow({ children }: { children: React.ReactNode }) {
+const H2 = "text-balance text-[1.35rem] font-extrabold leading-[1.15] tracking-[-0.02em] text-navy lg:text-[1.6rem]";
+const BODY = "text-[0.9375rem] font-medium leading-[1.65] text-body";
+
+/** One stop on the route: a round marker on the dashed line, the feature name, then its content. */
+function Stop({ Icon, name, tone, children }: { Icon: LucideIcon; name: string; tone: string; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-[#1199FF]/20 bg-white/80 px-3.5 py-1.5 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-[#0A6CCB] shadow-[0_2px_10px_-4px_rgba(17,153,255,0.25)]">
-      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-[#1199FF] to-[#FD29BA]" />
-      {children}
-    </span>
+    <li className="relative pb-9 pl-[3.5rem] last:pb-0">
+      <span className={`absolute left-0 top-0 grid size-10 place-items-center rounded-full text-white shadow-[0_6px_14px_-4px_rgba(76,56,180,0.45)] ring-4 ring-surface ${tone}`}>
+        <Icon size={18} aria-hidden="true" />
+      </span>
+      <p className="text-sm font-bold text-brand-blue">{name}</p>
+      <div className="mt-1.5">{children}</div>
+    </li>
   );
 }
-
-/** Brand-gradient accent text used for the last line of each heading. */
-function Accent({ children }: { children: React.ReactNode }) {
-  return <span className="bg-gradient-to-r from-[#1199FF] via-[#7C5CFF] to-[#FD29BA] bg-clip-text text-transparent">{children}</span>;
-}
-
-const H2 = "text-balance text-[1.65rem] font-extrabold leading-[1.12] tracking-[-0.03em] text-[#14185A]";
-const LEAD = "text-[0.9375rem] font-medium leading-[1.7] text-[#3A3F86]";
 
 /** About iZhinga: its own page, opened from the landing screen. */
 export default async function AboutPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   return (
-    <Shell>
-      {/* Meet iZhinga */}
-      <section className="text-center" aria-labelledby="meet-title">
-        <Eyebrow>Meet iZhinga · Your travel companion</Eyebrow>
-        <h1 id="meet-title" className={`${H2} mt-5`}>
-          A better travel experience begins with the right <Accent>companion.</Accent>
-        </h1>
-        <p className={`${LEAD} mx-auto mt-4 max-w-[34ch]`}>
-          iZhinga brings travel intelligence, trusted local knowledge, bookings and on-ground guidance together, so you can make more of every journey.
-        </p>
-        <div className="mt-6 flex flex-col items-stretch gap-2.5">
-          <a
-            href={APP_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-[#0EA5E9] via-[#8B5CF6] to-[#F43F5E] px-5 py-3 text-sm font-bold text-white shadow-sm shadow-purple-500/20"
-          >
-            Get the App <ArrowRight size={15} strokeWidth={2.4} aria-hidden="true" />
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-          <a
-            href={SITE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-200/70 bg-white/90 px-5 py-3 text-sm font-semibold text-[#2B3170]"
-          >
-            Explore iZhinga
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </div>
-        <ul className="mx-auto mt-5 grid max-w-[22rem] grid-cols-3 gap-2 text-[0.6875rem] font-semibold leading-tight text-[#3A3F86]">
-          {PILLS.map(({ label, Icon, tone }) => (
-            <li key={label} className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-200/60 bg-white/80 px-1.5 py-2.5 text-center shadow-2xs">
-              <span className={`flex h-7 w-7 items-center justify-center rounded-full ${tone}`}>
-                <Icon size={14} aria-hidden="true" />
-              </span>
-              <span className="flex min-h-[2.3em] items-center justify-center">{label}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {/* Local Guru */}
-      <section className="mt-14" aria-labelledby="guru-title">
-        <div className="text-center">
-          <Eyebrow>Local Guru</Eyebrow>
-          <h2 id="guru-title" className={`${H2} mt-5`}>
-            AI curates. <br />
-            <Accent>Humans validate.</Accent>
-          </h2>
-          <p className={`${LEAD} mx-auto mt-4 max-w-[34ch] text-balance`}>A recommendation is only useful when there&apos;s a reason to trust it.</p>
-          <p className={`${LEAD} mx-auto mt-3 max-w-[36ch] text-balance`}>
-            iZhinga combines AI-led curation with Local Guru&apos;s structured human verification, helping you discover places with greater confidence. No paid reviews, only
-            recommendations you can trust.
+    <Shell wide active="about">
+      <AboutDesktop homeHref={campaignHome(slug)} appUrl={APP_URL} siteUrl={SITE_URL} />
+      {/* Phones and tablets: one column */}
+      <div className="lg:hidden">
+      <div>
+        {/* Meet iZhinga: stays in view on large screens while the route scrolls */}
+        <section aria-labelledby="meet-title" className="lg:sticky lg:top-8 lg:self-start">
+          <h1 id="meet-title" className="t-display text-balance text-navy">
+            A better travel experience begins with the right companion.
+          </h1>
+          <p className={`${BODY} mt-3 max-w-[40ch]`}>
+            iZhinga brings travel intelligence, trusted local knowledge, bookings and on-ground guidance together, so you can make more of every journey.
           </p>
-        </div>
-        <ol className="mt-6 grid grid-cols-2 gap-2.5">
-          {STEPS.map((s) => (
-            <li key={s.num} className="flex flex-col items-start gap-2.5 rounded-2xl border border-slate-200/70 bg-white/80 p-3.5 shadow-[0_4px_14px_-8px_rgba(17,153,255,0.25)]">
-              <span className="flex size-8 items-center justify-center rounded-full border border-blue-100/70 bg-blue-50/90 text-xs font-bold text-[#0A6CCB]">{s.num}</span>
-              <div>
-                <b className="block text-sm font-bold leading-snug text-[#14185A]">{s.title}</b>
-                <small className="mt-1 block text-xs leading-normal text-[#3A3F86]">{s.desc}</small>
-              </div>
-            </li>
-          ))}
+          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row lg:flex-col">
+            <a
+              href={APP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-blue via-brand-purple to-brand-pink px-5 py-3 text-sm font-bold text-white shadow-[0_10px_20px_-10px_rgba(123,77,255,0.7)]"
+            >
+              Get the App <ArrowRight size={16} strokeWidth={2.4} aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+            <a
+              href={SITE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-line bg-white/90 px-5 py-3 text-sm font-semibold text-navy"
+            >
+              Explore iZhinga
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </div>
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {PILLS.map(({ label, Icon, tone }) => (
+              <li key={label} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/80 py-1 pl-1 pr-3 text-xs font-semibold text-body">
+                <span className={`grid size-6 place-items-center rounded-full ${tone}`}>
+                  <Icon size={13} aria-hidden="true" />
+                </span>
+                {label}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* The route */}
+        <ol className="relative mt-10 before:absolute before:bottom-6 before:left-[1.2rem] before:top-6 before:w-0 before:border-l-2 before:border-dashed before:border-line lg:mt-1">
+          <Stop Icon={ShieldCheck} name="Local Guru" tone="bg-gradient-to-br from-brand-blue to-brand-purple">
+            <h2 className={H2}>AI curates. Humans validate.</h2>
+            <p className={`${BODY} mt-2`}>A recommendation is only useful when there&apos;s a reason to trust it.</p>
+            <p className={`${BODY} mt-2`}>
+              iZhinga combines AI-led curation with Local Guru&apos;s structured human verification, helping you discover places with greater confidence. No paid reviews, only recommendations you can trust.
+            </p>
+            <ol className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
+              {STEPS.map((s, i) => (
+                <li key={s.title} className="flex gap-3 rounded-2xl border border-line bg-white/85 p-3.5">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-blue-tint text-xs font-extrabold text-brand-blue">{i + 1}</span>
+                  <span>
+                    <b className="block text-sm font-bold leading-snug text-navy">{s.title}</b>
+                    <span className="mt-0.5 block text-[0.8125rem] leading-snug text-body">{s.desc}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Stop>
+
+          <Stop Icon={Calendar} name="Better bookings" tone="bg-gradient-to-br from-brand-purple to-brand-pink">
+            <h2 className={H2}>The booking is just the beginning. Experience the complete journey.</h2>
+            <p className={`${BODY} mt-2`}>Most apps disappear after you pay. Discover how iZhinga stays with you before departure, along the way, and after you arrive.</p>
+          </Stop>
+
+          <Stop Icon={Navigation} name="Live Travel Mode" tone="bg-gradient-to-br from-brand-pink to-brand-purple">
+            <h2 className={H2}>A companion for everything that happens along the way.</h2>
+            <p className={`${BODY} mt-2`}>Questions, directions, local discoveries or a moment when you need help. Your companion stays with you through the journey.</p>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              <li className="inline-flex items-center gap-2 rounded-full border border-line bg-white/85 px-3.5 py-2 text-sm font-bold text-navy">
+                <ShieldCheck size={16} className="text-brand-blue" aria-hidden="true" /> Trusted local knowledge
+              </li>
+              <li className="inline-flex items-center gap-2 rounded-full border border-line bg-white/85 px-3.5 py-2 text-sm font-bold text-navy">
+                <Navigation size={16} className="text-brand-purple" aria-hidden="true" /> On-ground guidance
+              </li>
+            </ul>
+          </Stop>
         </ol>
-      </section>
+      </div>
 
-      {/* Better bookings */}
-      <section className="mt-14 text-center" aria-labelledby="bookings-title">
-        <Eyebrow>Better bookings</Eyebrow>
-        <h2 id="bookings-title" className={`${H2} mt-5`}>
-          The booking is just the beginning. <br />
-          <Accent>Experience the complete journey.</Accent>
-        </h2>
-        <p className={`${LEAD} mx-auto mt-4 max-w-[34ch] text-balance`}>
-          Most apps disappear after you pay. Discover how iZhinga stays with you before departure, along the way, and after you arrive.
-        </p>
-      </section>
-
-      {/* Live Travel Mode */}
-      <section className="mt-14 text-center" aria-labelledby="live-title">
-        <Eyebrow>Live Travel Mode</Eyebrow>
-        <h2 id="live-title" className={`${H2} mt-5`}>
-          A companion for everything that happens <Accent>along the way.</Accent>
-        </h2>
-        <p className={`${LEAD} mx-auto mt-4 max-w-[34ch] text-balance`}>
-          Questions, directions, local discoveries or a moment when you need help. Your companion stays with you through the journey.
-        </p>
-        <div className="mt-6 grid grid-cols-2 gap-2.5 text-left">
-          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white/80 p-3.5 text-sm font-bold text-[#14185A]">
-            <ShieldCheck size={18} className="shrink-0 text-[#1199FF]" aria-hidden="true" /> Trusted local knowledge
-          </div>
-          <div className="flex items-center gap-2.5 rounded-2xl border border-slate-200/70 bg-white/80 p-3.5 text-sm font-bold text-[#14185A]">
-            <Navigation size={18} className="shrink-0 text-[#7C5CFF]" aria-hidden="true" /> On-ground guidance
-          </div>
-        </div>
-      </section>
-
-      <Link href={campaignHome(slug)} className="btn-outline mt-12">
+      <Link href={campaignHome(slug)} className="btn-outline !flex mx-auto mt-10 max-w-[27.5rem]">
         Back to PITEX
       </Link>
+      </div>
     </Shell>
   );
 }

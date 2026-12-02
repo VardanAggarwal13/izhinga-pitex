@@ -14,5 +14,5 @@ export const GET = staffRoute(async ({ req, ctx }) => {
   if (!mongoose.isValidObjectId(p.campaignId)) throw new AppError("INVALID_INPUT", "campaignId required.", 400);
   assertCampaignScope(ctx, p.campaignId);
   const waitingOnly = new URL(req.url).searchParams.get("waiting") === "1";
-  return listParticipants({ campaignId: p.campaignId, q: p.q, waitingOnly, page: p.page, pageSize: p.pageSize });
+  return listParticipants({ campaignId: p.campaignId, q: p.q, status: waitingOnly ? "waiting" : undefined, page: p.page, pageSize: p.pageSize });
 });

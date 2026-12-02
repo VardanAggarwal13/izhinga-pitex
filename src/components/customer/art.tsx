@@ -21,9 +21,9 @@ export function SuitcaseArt() {
 }
 
 /** Celebration gift box for the reward screen, with the real logo on its blank plate. */
-export function GiftArt() {
+export function GiftArt({ className = "max-w-[12.5rem] lg:max-w-[18.75rem]" }: { className?: string }) {
   return (
-    <div className="relative mx-auto w-[50%] max-w-[12.5rem] lg:max-w-[18.75rem]" aria-hidden="true">
+    <div className={`relative mx-auto w-[50%] ${className}`} aria-hidden="true">
       <Image src="/brand/ref/gift-box.webp" alt="" width={720} height={802} className="h-auto w-full drop-shadow-[0_14px_16px_rgba(60,50,170,.22)]" />
       {/* The picture has no plate of its own: this badge (30% of the box width) is centred on the ribbon, below the lid. */}
       <div
@@ -148,7 +148,30 @@ const REWARD_IMG: Record<string, { src: string; w: number; h: number }> = {
 };
 
 /** Reward pictures: sized by height so every reward sits on the same baseline. */
+/** Four-leaf clover for the "Oops! Better luck next time" result. */
+export function CloverArt({ size = 56 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 64 64" style={{ height: `${size / 16}rem`, width: `${size / 16}rem` }} aria-hidden="true" className="drop-shadow-[0_4px_6px_rgba(18,161,95,.35)]">
+      <defs>
+        <linearGradient id="clv" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#4BD68F" />
+          <stop offset="1" stopColor="#0E9455" />
+        </linearGradient>
+      </defs>
+      <g fill="url(#clv)">
+        <path d="M32 31C23 31 14 26 14 17.5 14 10 23 8 28 13c2.5 2.5 4 6 4 18Z" />
+        <path d="M33 31c0-12 1.500-15.500 4-18 5-5 14-3 14 4.500C51 26 42 31 33 31Z" />
+        <path d="M32 33c9 0 18 5 18 13.500C50 54 41 56 36 51c-2.500-2.500-4-6-4-18Z" />
+        <path d="M31 33c0 12-1.500 15.500-4 18-5 5-14 3-14-4.500C13 38 22 33 31 33Z" />
+      </g>
+      <path d="M32 32c1 8 4 14 9 20" stroke="#0A6E3F" strokeWidth="3" strokeLinecap="round" fill="none" />
+      <path d="M32 31c-5-6-9-6-9-6M32 31c5-6 9-6 9-6" stroke="#fff" strokeOpacity=".45" strokeWidth="1.600" strokeLinecap="round" fill="none" />
+    </svg>
+  );
+}
+
 export function RewardArt({ kind, size = 56 }: { kind: "MILES" | "COUPON" | "GIFT" | "LUCKY" | "RETRY"; size?: number }) {
+  if (kind === "RETRY") return <CloverArt size={size} />;
   const r = REWARD_IMG[kind];
   return <Image src={r.src} alt="" width={r.w} height={r.h} style={{ height: `${size / 16}rem`, width: "auto", maxWidth: `${(size * 1.5) / 16}rem` }} className="object-contain mix-blend-multiply" aria-hidden="true" />;
 }

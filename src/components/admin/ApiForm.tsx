@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, ApiError } from "@/lib/client/api";
+import { useToast } from "./Toaster";
+import { PasswordField } from "@/components/ui/PasswordField";
 import { btnGhost, btnPrimary, fieldClass } from "./ui";
 
 export type Field = {
@@ -54,12 +56,23 @@ export function ApiForm({
   const start = () =>
     Object.fromEntries(fields.map((f) => [f.name, f.type === "datetime-ist" ? toIstInput(initial[f.name] as string) : String(initial[f.name] ?? "")]));
   const [values, setValues] = useState<Record<string, string>>(start);
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (confirm && !window.confirm(confirm)) return;
+    const missing = fields.find((f) => f.required && !(values[f.name] ?? "").trim());
+    if (missing) {
+      setMsg({ ok: false, text: `Fill in ${missing.label.toLowerCase()}.` });
+      return;
+    }
+    const short = fields.find((f) => f.type === "password" && (values[f.name] ?? "").length > 0 && (values[f.name] ?? "").length < 8);
+    if (short) {
+      setMsg({ ok: false, text: "Password must be at least 8 characters." });
+      return;
+    }
     setBusy(true);
     setMsg(null);
     const body: Record<string, unknown> = { ...extraBody };
@@ -72,10 +85,13 @@ export function ApiForm({
     try {
       await api(endpoint, { method, json: body });
       setMsg({ ok: true, text: successMessage });
+      toast.show(successMessage);
       if (resetOnSuccess) setValues(start());
       router.refresh();
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof ApiError ? err.message : "Something went wrong." });
+      const text = err instanceof ApiError ? err.message : "Something went wrong.";
+      setMsg({ ok: false, text });
+      toast.show(text, "error");
     } finally {
       setBusy(false);
     }
@@ -94,17 +110,27 @@ export function ApiForm({
             </select>
           ) : f.type === "textarea" ? (
             <textarea className={fieldClass} rows={3} value={values[f.name]} onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))} />
+          ) : f.type === "password" ? (
+            <PasswordField
+              inputClassName={fieldClass}
+              required={f.required}
+              autoComplete="new-password"
+              minLength={8}
+              maxLength={200}
+              value={values[f.name]}
+              onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
+            />
           ) : (
             <input
               className={fieldClass}
               type={f.type === "datetime-ist" ? "datetime-local" : (f.type ?? "text")}
               required={f.required}
-              autoComplete={f.type === "password" ? "new-password" : "off"}
+              autoComplete="off"
               value={values[f.name]}
               onChange={(e) => setValues((v) => ({ ...v, [f.name]: e.target.value }))}
             />
           )}
-          {f.help ? <span className="mt-1 block text-xs font-normal text-slate-500">{f.help}</span> : null}
+          {f.help ? <span className="mt-1 block text-xs font-normal text-body">{f.help}</span> : null}
         </label>
       ))}
       <div className={compact ? "" : "sm:col-span-2"}>
@@ -112,7 +138,7 @@ export function ApiForm({
           {busy ? "Saving…" : submitLabel}
         </button>
         {msg ? (
-          <p role={msg.ok ? "status" : "alert"} className={`mt-2 text-sm ${msg.ok ? "text-[#167b63]" : "text-[#a0073f]"}`}>
+          <p role={msg.ok ? "status" : "alert"} className={`mt-2 text-sm ${msg.ok ? "text-success-ink" : "text-danger-ink"}`}>
             {msg.text}
           </p>
         ) : null}
@@ -144,7 +170,7 @@ export function ActionButton({
     <span>
       <button
         type="button"
-        className={`${btnGhost} ${danger ? "text-[#a0073f]" : ""}`}
+        className={`${btnGhost} ${danger ? "text-danger-ink" : ""}`}
         disabled={busy}
         onClick={async () => {
           if (confirm && !window.confirm(confirm)) return;
@@ -162,7 +188,7 @@ export function ActionButton({
       >
         {label}
       </button>
-      {err ? <span role="alert" className="ml-2 text-xs text-[#a0073f]">{err}</span> : null}
+      {err ? <span role="alert" className="ml-2 text-xs text-danger-ink">{err}</span> : null}
     </span>
   );
 }

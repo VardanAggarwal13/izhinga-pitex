@@ -1,7 +1,9 @@
 import { adminRoute } from "@/lib/auth/admin-route";
-import { getParticipantFull } from "@/server/services/admin-participants";
+import { getParticipantDetail } from "@/server/services/admin-participants";
 
 export const runtime = "nodejs";
 
-/** Unmasked details. Admin only (permission participants.view_full) and always audited. */
-export const GET = adminRoute<{ id: string }>(async ({ actor, params }) => getParticipantFull(params.id, actor));
+/** Everything about one participant. The contact is masked unless ?reveal=1, which is recorded in the audit log. */
+export const GET = adminRoute<{ id: string }>(async ({ req, actor, params }) =>
+  getParticipantDetail(params.id, new URL(req.url).searchParams.get("reveal") === "1", actor),
+);

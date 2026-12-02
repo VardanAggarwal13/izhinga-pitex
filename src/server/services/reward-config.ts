@@ -3,6 +3,7 @@ import { AppError } from "@/lib/http";
 import { Campaign, RewardConfig, Spin } from "@/server/models";
 import { compositionFromWeights } from "@/server/services/allocation/batch";
 import { audit, type AuditActor } from "./audit";
+import { invalidateCampaignCache } from "./campaign";
 
 /**
  * Create the next reward-config version. Weights must be whole multiples of 5 summing to 100
@@ -32,6 +33,7 @@ export async function createRewardConfig(
   const cleanTerms = Object.fromEntries(Object.entries(prizeTerms).map(([k, v]) => [k, String(v).slice(0, 1000)]));
   await RewardConfig.create({ campaignId, version, weights, prizeTerms: cleanTerms });
   await Campaign.updateOne({ _id: campaignId }, { $set: { configVersion: version } });
+  invalidateCampaignCache(campaign.slug);
   await audit({ actor, action: "reward_config.create", entity: "campaign", entityId: campaignId, diff: { version, weights } });
   return { version };
 }

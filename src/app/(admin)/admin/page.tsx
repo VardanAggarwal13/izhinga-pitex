@@ -1,15 +1,17 @@
-import { getCampaignScope, requireStaffPage } from "@/lib/auth/pages";
-import { StaffUser } from "@/server/models";
+import { getAdminSession, getCampaignScope } from "@/lib/auth/pages";
+import { AdminLogin } from "@/components/admin/AdminLogin";
 import { getOverview } from "@/server/services/metrics";
 import { getReadiness } from "@/server/services/readiness";
 import { EmptyState, PageHeader } from "@/components/admin/ui";
 import { OverviewClient } from "@/components/admin/OverviewClient";
-import { Campaign } from "@/server/models";
+import { Campaign, StaffUser } from "@/server/models";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminOverviewPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
-  const ctx = await requireStaffPage(["admin"]);
+  const session = await getAdminSession();
+  if (session.kind === "login") return <AdminLogin />;
+  const ctx = session.ctx;
   const { c } = await searchParams;
   const { selected } = await getCampaignScope(ctx, c);
   if (!selected) {

@@ -70,6 +70,19 @@ export function apiShared<T>(path: string, ttlMs = 0): Promise<T> {
   return p;
 }
 
+/** Synchronously read a remembered answer if it is still fresh (avoids a Loading flash on mount). */
+export function peekShared<T>(path: string, ttlMs = 0): T | null {
+  const hit = remembered.get(path);
+  if (!hit) return null;
+  if (ttlMs > 0 && Date.now() - hit.at >= ttlMs) return null;
+  return hit.value as T;
+}
+
+/** Seed a remembered answer (for example from an auth response) so the next page renders immediately. */
+export function seedShared<T>(path: string, value: T) {
+  remembered.set(path, { at: Date.now(), value });
+}
+
 /** Forget remembered answers (after something they describe has changed). */
 export function forgetShared(prefix = "") {
   for (const k of remembered.keys()) if (k.startsWith(prefix)) remembered.delete(k);

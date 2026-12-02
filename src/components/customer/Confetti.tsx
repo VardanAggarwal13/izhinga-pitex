@@ -1,8 +1,10 @@
 "use client";
 
+import { BRAND } from "@/lib/brand";
+
 import { useEffect, useState } from "react";
 
-const COLORS = ["#1199ff", "#ff3d8b", "#f5b942", "#ffffff", "#8f6cf0", "#10a394"];
+const COLORS = [BRAND.blue, BRAND.pink, BRAND.purple, BRAND.sky, "#ffffff"];
 // Fixed layout so server and client render identically (no Math.random during render).
 const PIECES = Array.from({ length: 36 }, (_, i) => ({
   left: (i * 37) % 100,

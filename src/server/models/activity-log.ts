@@ -12,4 +12,6 @@ const schema = new Schema(
   },
   timestamps,
 );
+schema.index({ participantId: 1, activityKey: 1, status: 1 });
+schema.index({ campaignId: 1, activityKey: 1, status: 1 });
 export const ActivityLog = define("ActivityLog", schema);

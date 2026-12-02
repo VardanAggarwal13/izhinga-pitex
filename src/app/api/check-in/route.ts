@@ -1,4 +1,4 @@
-import { AppError, assertSameOrigin, handle, ok } from "@/lib/http";
+import { assertSameOrigin, handle, ok } from "@/lib/http";
 import { connectDb } from "@/lib/db/connect";
 import { requireParticipant } from "@/lib/auth/participant";
 import { selfCheckIn } from "@/server/services/activity";
@@ -10,6 +10,6 @@ export const POST = handle(async (requestId, req: Request) => {
   assertSameOrigin(req);
   await connectDb();
   const session = await requireParticipant();
-  await selfCheckIn(session.participantId);
+  await selfCheckIn(session.participantId, session.campaignId);
   return ok({ eligible: true }, requestId);
 });

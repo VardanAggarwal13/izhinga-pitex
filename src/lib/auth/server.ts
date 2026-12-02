@@ -1,12 +1,11 @@
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { AppError } from "@/lib/http";
 import type { Role } from "@/lib/permissions";
-import { authenticateStaff, STAFF_COOKIE, type StaffContext } from "@/server/services/auth/staff";
+import { authenticateStaff, type StaffContext } from "@/server/services/auth/staff";
 
-/** Resolve the signed-in staff member from the cookie, enforcing role (and MFA). Throws AppError 401/403. */
-export async function requireStaff(roles: Role[] = ["admin", "staff"]): Promise<StaffContext> {
-  const token = (await cookies()).get(STAFF_COOKIE)?.value ?? "";
-  return authenticateStaff(token, roles);
+/** Resolve the signed-in staff member from the cookie, enforcing role. Throws AppError 401/403. */
+export async function requireStaff(roles: Role[] = ["admin"]): Promise<StaffContext> {
+  return authenticateStaff(await headers(), roles);
 }
 
 /** Admins may act in every campaign; staff only in the campaigns they are scoped to. */

@@ -104,11 +104,12 @@ async function spinBody(input: SpinInput, session: mongoose.ClientSession): Prom
   const { participantId, campaignId, attempt, idempotencyKey } = input;
   const now = input.now ?? new Date();
 
-  // Re-read authoritative state inside the transaction.
+  // Re-read authoritative state inside the transaction. One step at a time: MongoDB does not support running
+  // several operations at once on a single transaction session, and doing so fails intermittently.
   const campaign = await Campaign.findById(campaignId).session(session);
-  if (!campaign) throw new AppError("NOT_FOUND", "Campaign not found.", 404);
-
   const existing = await existingResult(campaignId, participantId, attempt, session);
+  const participant = await Participant.findOne({ _id: participantId, campaignId }).session(session);
+  if (!campaign) throw new AppError("NOT_FOUND", "Campaign not found.", 404);
   if (existing) return existing;
 
   const outsideWindow = (campaign.startAt && now < campaign.startAt) || (campaign.endAt && now > campaign.endAt);
@@ -116,7 +117,6 @@ async function spinBody(input: SpinInput, session: mongoose.ClientSession): Prom
     throw new AppError("CAMPAIGN_NOT_LIVE", "This campaign is not running right now.", 409);
   }
 
-  const participant = await Participant.findOne({ _id: participantId, campaignId }).session(session);
   if (!participant) throw new AppError("NOT_FOUND", "Participant not found.", 404);
 
   if (attempt === 2) {
@@ -179,40 +179,50 @@ async function spinBody(input: SpinInput, session: mongoose.ClientSession): Prom
   );
 
   let claimId: string | null = null;
+  // Run in order, one at a time, inside the transaction (see the note above).
+  const followups: (() => PromiseLike<unknown>)[] = [
+    // The first spin locks the reward configuration version.
+    () =>
+      RewardConfig.updateOne(
+        { campaignId, version: configVersion, lockedAt: { $exists: false } },
+        { $set: { lockedAt: now } },
+        { session },
+      ),
+  ];
   if (outcome !== "RETRY") {
     const _id = new mongoose.Types.ObjectId();
-    claimId = String(_id);
-    await Claim.create(
-      [
-        {
-          _id,
-          campaignId,
-          participantId,
-          spinId: spin._id,
-          tokenHash: hashToken(claimToken(claimId)),
-          displayCode: newDisplayCode(),
-          type: outcome,
-          status: "pending",
-          expiresAt: new Date(now.getTime() + (campaign.claimExpiryDays ?? 7) * 86_400_000),
-        },
-      ],
-      { session },
+    const newClaimId = String(_id);
+    claimId = newClaimId;
+    followups.push(() =>
+      Claim.create(
+        [
+          {
+            _id,
+            campaignId,
+            participantId,
+            spinId: spin._id,
+            tokenHash: hashToken(claimToken(newClaimId)),
+            displayCode: newDisplayCode(),
+            type: outcome,
+            status: "pending",
+            expiresAt: new Date(now.getTime() + (campaign.claimExpiryDays ?? 7) * 86_400_000),
+          },
+        ],
+        { session },
+      ),
     );
     if (outcome === "COUPON") {
-      await Coupon.create([{ campaignId, claimId: _id, status: "pending", amountPaise: 30000 }], { session });
-      await Outbox.create([{ eventId: `claim:${claimId}`, campaignId, type: "COUPON_ISSUE", payload: { claimId } }], { session });
-    }
-    if (outcome === "MILES") {
-      await Outbox.create([{ eventId: `claim:${claimId}`, campaignId, type: "MILES_CREDIT", payload: { claimId } }], { session });
+      followups.push(
+        () => Coupon.create([{ campaignId, claimId: _id, status: "pending", amountPaise: 30000 }], { session }),
+        () => Outbox.create([{ eventId: `claim:${newClaimId}`, campaignId, type: "COUPON_ISSUE", payload: { claimId: newClaimId } }], { session }),
+      );
+    } else if (outcome === "MILES") {
+      followups.push(() =>
+        Outbox.create([{ eventId: `claim:${newClaimId}`, campaignId, type: "MILES_CREDIT", payload: { claimId: newClaimId } }], { session }),
+      );
     }
   }
-
-  // The first spin locks the reward configuration version.
-  await RewardConfig.updateOne(
-    { campaignId, version: configVersion, lockedAt: { $exists: false } },
-    { $set: { lockedAt: now } },
-    { session },
-  );
+  for (const run of followups) await run();
 
   return { spinId: String(spin._id), outcome, claimId, replay: false };
 }

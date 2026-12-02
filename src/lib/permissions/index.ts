@@ -1,12 +1,13 @@
-export type Role = "admin" | "staff";
+/** Everyone who signs in to the dashboard is an admin: there is no separate staff role any more. */
+export type Role = "admin";
 
 export type Action =
-  // staff and admin
+  // stall desk
   | "checkin"
   | "claims.redeem"
   | "claims.view"
   | "participants.search"
-  // admin only
+  // management
   | "weights.edit"
   | "export.pii"
   | "reports.export"
@@ -17,10 +18,8 @@ export type Action =
   | "audit.view"
   | "participants.view_full";
 
-const STAFF_ACTIONS: ReadonlySet<Action> = new Set(["checkin", "claims.redeem", "claims.view", "participants.search"]);
-
-/** Least privilege: staff get only stall operations; admins get everything. */
-export function can(ctx: { role: Role }, action: Action): boolean {
-  if (ctx.role === "admin") return true;
-  return STAFF_ACTIONS.has(action);
+/** Every admin may do everything. */
+export function can(_ctx: { role: Role }, action: Action): boolean {
+  void action;
+  return true;
 }

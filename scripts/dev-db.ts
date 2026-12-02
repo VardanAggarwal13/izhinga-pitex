@@ -36,14 +36,7 @@ async function main() {
   });
   await Inventory.create({ campaignId: c._id, sku: "GIFT-1", outcome: "GIFT", label: "iZhinga gift", available: 500 });
   await Inventory.create({ campaignId: c._id, sku: "LUCKY-1", outcome: "LUCKY", label: "Lucky prize", available: 50 });
-  await createStaffUser({ email: "admin@example.com", password: "dev-password-12345", role: "admin", name: "Dev Admin" });
-  await createStaffUser({
-    email: "staff@example.com",
-    password: "dev-password-12345",
-    role: "staff",
-    name: "Dev Staff",
-    campaignScopes: [String(c._id)],
-  });
+  await createStaffUser({ email: "admin@example.com", password: "dev-password-12345", name: "Dev Admin" });
 
   console.log(`DEV_DB_READY ${uri}`);
   process.on("SIGINT", async () => {

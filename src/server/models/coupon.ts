@@ -13,4 +13,5 @@ const schema = new Schema(
   },
   timestamps,
 );
+schema.index({ campaignId: 1, status: 1 });
 export const Coupon = define("Coupon", schema);

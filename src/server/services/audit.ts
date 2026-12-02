@@ -38,9 +38,11 @@ export async function listAudit(opts: { page: number; pageSize: number; action?:
   const q = opts.action ? { action: opts.action } : {};
   const [docs, total] = await Promise.all([
     AuditLog.find(q)
+      .select("action entity entityId actorId diff createdAt")
       .sort({ createdAt: -1, _id: -1 })
       .skip((opts.page - 1) * opts.pageSize)
-      .limit(opts.pageSize),
+      .limit(opts.pageSize)
+      .lean<{ _id: unknown; action: string; entity?: string; entityId?: string; actorId?: unknown; diff?: unknown; createdAt: Date }[]>(),
     AuditLog.countDocuments(q),
   ]);
   return {
@@ -52,7 +54,7 @@ export async function listAudit(opts: { page: number; pageSize: number; action?:
       entityId: d.entityId,
       actorId: d.actorId ? String(d.actorId) : undefined,
       diff: d.diff ?? null,
-      createdAt: d.createdAt.toISOString(),
+      createdAt: new Date(d.createdAt).toISOString(),
     })),
   };
 }

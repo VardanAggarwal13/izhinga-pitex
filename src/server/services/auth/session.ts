@@ -1,27 +1,19 @@
-import { hashToken, newToken } from "@/lib/crypto/tokens";
-import { Session } from "@/server/models";
-
-export const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
-export const SESSION_COOKIE = "pitex_session";
+import { getVisitorAuth } from "@/lib/auth/better-auth";
+import { Participant } from "@/server/models";
 
 export type SessionInfo = { participantId: string; campaignId: string };
 
-export async function createSession(participantId: string, campaignId: string, now = new Date()): Promise<string> {
-  const token = newToken();
-  await Session.create({
-    tokenHash: hashToken(token),
-    participantId,
-    campaignId,
-    expiresAt: new Date(now.getTime() + SESSION_TTL_MS),
-  });
-  return token;
-}
-
-/** Returns the session, or null when unknown, expired, or issued for a different campaign. */
-export async function getSession(token: string, campaignId?: string, now = new Date()): Promise<SessionInfo | null> {
-  if (!token) return null;
-  const s = await Session.findOne({ tokenHash: hashToken(token) });
-  if (!s || s.expiresAt <= now) return null; // TTL deletion can lag, so check expiry explicitly
-  if (campaignId && String(s.campaignId) !== String(campaignId)) return null;
-  return { participantId: String(s.participantId), campaignId: String(s.campaignId) };
+/**
+ * The visitor behind this request, from their better-auth session cookie: the participant record linked to the
+ * signed-in user. When `campaignId` is given, only that campaign's participant counts, so a person registered
+ * in one campaign cannot be shown, or spin in, another.
+ */
+export async function getSession(headers: Headers, campaignId?: string): Promise<SessionInfo | null> {
+  const session = await (await getVisitorAuth()).api.getSession({ headers });
+  if (!session) return null;
+  const p = await Participant.findOne({ authUserId: session.user.id, ...(campaignId ? { campaignId } : {}) })
+    .sort({ createdAt: -1 })
+    .select("_id campaignId")
+    .lean<{ _id: unknown; campaignId: unknown } | null>();
+  return p ? { participantId: String(p._id), campaignId: String(p.campaignId) } : null;
 }

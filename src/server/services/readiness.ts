@@ -7,11 +7,31 @@ export type ReadinessItem = { key: string; label: string; ok: boolean; required:
  * Optional items are shown on the dashboard but do not block launch.
  */
 export async function getReadiness(campaignId: string): Promise<{ ready: boolean; items: ReadinessItem[]; missing: string[] }> {
-  const c = await Campaign.findById(campaignId);
+  const [c, stock] = await Promise.all([
+    Campaign.findById(campaignId)
+      .select("title startAt endAt termsVersion termsUrl privacyUrl supportContact configVersion links")
+      .lean<{
+        title?: string;
+        startAt?: Date;
+        endAt?: Date;
+        termsVersion?: string;
+        termsUrl?: string;
+        privacyUrl?: string;
+        supportContact?: string;
+        configVersion: number;
+        links?: Partial<Record<"instagram" | "facebook" | "app" | "rating", string>>;
+      } | null>(),
+    Inventory.find({ campaignId }).select("outcome available").lean<{ outcome: string; available: number }[]>(),
+  ]);
   if (!c) return { ready: false, items: [], missing: ["Campaign not found"] };
-  const cfg = await RewardConfig.findOne({ campaignId, version: c.configVersion });
-  const terms = (cfg?.prizeTerms ?? new Map()) as Map<string, string>;
-  const stock = await Inventory.find({ campaignId });
+  const cfg = await RewardConfig.findOne({ campaignId, version: c.configVersion })
+    .select("prizeTerms")
+    .lean<{ prizeTerms?: Map<string, string> | Record<string, string> } | null>();
+  const terms = cfg?.prizeTerms
+    ? cfg.prizeTerms instanceof Map
+      ? cfg.prizeTerms
+      : new Map(Object.entries(cfg.prizeTerms))
+    : new Map<string, string>();
   const hasStock = (outcome: string) => stock.some((s) => s.outcome === outcome && s.available > 0);
 
   const items: ReadinessItem[] = [
@@ -22,7 +42,7 @@ export async function getReadiness(campaignId: string): Promise<{ ready: boolean
     { key: "support", label: "Support contact", ok: Boolean(c.supportContact), required: true },
     { key: "config", label: "Reward rules configured", ok: Boolean(cfg), required: true },
     { key: "terms-gift", label: "Gift prize terms", ok: Boolean(terms.get("GIFT")), required: true },
-    { key: "terms-coupon", label: "₹300 coupon terms", ok: Boolean(terms.get("COUPON")), required: true },
+    { key: "terms-coupon", label: "300 iZ Coins terms", ok: Boolean(terms.get("COUPON")), required: true },
     { key: "terms-lucky", label: "Lucky iZhinger prize terms", ok: Boolean(terms.get("LUCKY")), required: true },
     { key: "stock-gift", label: "Gift stock available", ok: hasStock("GIFT"), required: true },
     { key: "stock-lucky", label: "Lucky iZhinger stock available", ok: hasStock("LUCKY"), required: true },

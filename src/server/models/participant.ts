@@ -19,7 +19,9 @@ const schema = new Schema(
       marketingAt: Date,
     },
     source: String,
-    /** bcrypt hash of the password chosen at sign-up (none for Google sign-ins). */
+    /** The better-auth visitor user this participant signs in as. */
+    authUserId: { type: String, index: true },
+    /** Legacy: bcrypt hash from before better-auth. Migrated to better-auth the next time they sign in. */
     passwordHash: String,
     failedLogins: { type: Number, default: 0 },
     lockedUntil: Date,
@@ -36,4 +38,9 @@ const schema = new Schema(
 // One participant per identity per campaign. Partial indexes: a person has a phone OR an email.
 schema.index({ campaignId: 1, phoneHash: 1 }, { unique: true, partialFilterExpression: { phoneHash: { $type: "string" } } });
 schema.index({ campaignId: 1, emailHash: 1 }, { unique: true, partialFilterExpression: { emailHash: { $type: "string" } } });
+schema.index({ campaignId: 1, createdAt: -1, _id: -1 });
+schema.index({ campaignId: 1, eligibleAt: 1 });
+schema.index({ campaignId: 1, registeredAt: 1 });
+schema.index({ campaignId: 1, source: 1 });
+schema.index({ campaignId: 1, staffId: 1 });
 export const Participant = define("Participant", schema);
