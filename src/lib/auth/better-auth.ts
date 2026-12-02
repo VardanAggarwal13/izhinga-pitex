@@ -104,6 +104,7 @@ function build(db: Awaited<ReturnType<typeof database>>, kind: "admin" | "visito
     },
     account: {
       modelName: `${kind}_account`,
+      accountLinking: { enabled: true, trustedProviders: ["google"] },
     },
     verification: { modelName: `${kind}_verification` },
     emailAndPassword: {
@@ -122,6 +123,7 @@ function build(db: Awaited<ReturnType<typeof database>>, kind: "admin" | "visito
       max: 60,
       customRules: {
         "/sign-in/email": { window: 15 * 60, max: 10 },
+        "/sign-in/social": { window: 10 * 60, max: 40 },
       },
     },
     advanced: {
@@ -130,6 +132,22 @@ function build(db: Awaited<ReturnType<typeof database>>, kind: "admin" | "visito
       ipAddress: { ipAddressHeaders: ["x-vercel-forwarded-for", "x-real-ip", "x-forwarded-for"] },
     },
     hooks: { before: closeSignUp },
+    ...(admin
+      ? {}
+      : {
+          socialProviders: {
+            google: {
+              clientId: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID || "",
+              // Sign-in uses the Google ID token from the on-page button, so no client secret is exchanged.
+              clientSecret: process.env.GOOGLE_CLIENT_SECRET || "unused",
+              // Keep real email addresses out of the auth tables: they stay encrypted on the participant, as before.
+              mapProfileToUser: async (profile: { email?: string; name?: string }) => {
+                const { visitorLoginEmail } = await import("@/lib/auth/visitor-identity");
+                return { email: profile.email ? visitorLoginEmail("email", profile.email) : undefined, name: profile.name };
+              },
+            },
+          },
+        }),
   });
 }
 

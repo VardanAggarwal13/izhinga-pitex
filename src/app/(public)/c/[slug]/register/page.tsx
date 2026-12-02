@@ -9,6 +9,7 @@ import {
   Smartphone,
   UserRound,
 } from "lucide-react";
+import { GoogleButton } from "@/components/customer/GoogleButton";
 import { api, apiShared, ApiError, seedShared } from "@/lib/client/api";
 import { campaignBase } from "@/lib/client/paths";
 import { nextStepPath } from "@/lib/client/steps";
@@ -39,7 +40,7 @@ type Values = {
   termsConsent: boolean;
 };
 
-/** Screen 2: register with a name and an email or mobile number (no password). */
+/** Screen 2: register with a name and an email or mobile number (no password), or continue with Google. */
 export default function RegisterPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
@@ -101,8 +102,17 @@ export default function RegisterPage() {
   }
 
   const other: Method = method === "email" ? "phone" : "email";
+  const hasGoogle = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
+
   return (
     <>
+      {/* Start fetching Google's sign-in script right away so the button is ready sooner. */}
+      {hasGoogle ? (
+        <>
+          <link rel="preconnect" href="https://accounts.google.com" />
+          <link rel="preload" as="script" href="https://accounts.google.com/gsi/client" />
+        </>
+      ) : null}
       <Shell
         step={{ done: 0, current: 1 }}
         title="Create your account"
@@ -282,6 +292,37 @@ export default function RegisterPage() {
           </GradientButton>
 
         </form>
+
+        <div className="my-[clamp(0.35rem,1.2svh,0.7rem)] flex items-center gap-3 text-xs font-semibold text-faint" aria-hidden="true">
+          <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
+        </div>
+
+        <GoogleButton
+          slug={slug}
+          onError={(msg) => {
+            setError(msg);
+          }}
+          onBusyChange={(b) => {
+            if (b) setError(null);
+            setBusy(b);
+          }}
+          onSignedIn={async (state) => {
+            const s = state ?? (await api<ParticipantState>("/api/me"));
+            seedShared("/api/me", s);
+            router.replace(nextStepPath(slug, s));
+          }}
+        />
+        <p className="mt-2 text-center text-xs leading-snug text-body">
+          By continuing with Google you accept the campaign{" "}
+          <a className="font-semibold underline" href={campaign?.termsUrl || "/terms"} target="_blank" rel="noopener noreferrer">
+            terms
+          </a>{" "}
+          and{" "}
+          <a className="font-semibold underline" href={campaign?.privacyUrl || "/privacy"} target="_blank" rel="noopener noreferrer">
+            privacy notice
+          </a>
+          .
+        </p>
 
         <aside className="glass mt-6 flex [@media(max-height:56.25em)]:hidden lg:hidden items-start gap-3 p-4">
           <span
