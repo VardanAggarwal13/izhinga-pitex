@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { AppError } from "@/lib/http";
 import { claimToken, hashToken } from "@/lib/crypto/tokens";
-import { AuditLog, Claim, Inventory, Participant } from "@/server/models";
+import { AuditLog, Claim, Participant } from "@/server/models";
 
 /** Rewards handed over physically at the stall. COUPON and MILES are issued digitally via integrations. */
 const STALL_REDEEMABLE = ["GIFT", "LUCKY"];
@@ -22,7 +22,7 @@ async function findByToken(raw: string, campaignId: string, session?: mongoose.C
 }
 
 /**
- * Atomically move a claim to "claimed" and move one unit of stock reserved -> fulfilled.
+ * Atomically move a claim to "claimed".
  * Exactly one caller wins; every other caller sees "already_claimed". Replays are safe.
  */
 export async function redeemClaim(input: RedeemInput): Promise<RedeemResult> {
@@ -53,11 +53,6 @@ export async function redeemClaim(input: RedeemInput): Promise<RedeemResult> {
         result = { status: "already_claimed", claimId: String(claim._id) };
         return;
       }
-      await Inventory.updateOne(
-        { campaignId: claim.campaignId, outcome: claim.type, reserved: { $gt: 0 } },
-        { $inc: { reserved: -1, fulfilled: 1 } },
-        { session },
-      );
       await AuditLog.create(
         [{ actorId: input.staffId, action: "claim.redeem", entity: "claim", entityId: String(claim._id), diff: { type: claim.type } }],
         { session },

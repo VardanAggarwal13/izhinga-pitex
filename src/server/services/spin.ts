@@ -2,11 +2,9 @@ import mongoose from "mongoose";
 import { AppError } from "@/lib/http";
 import { claimToken, hashToken, newDisplayCode } from "@/lib/crypto/tokens";
 import {
-  AuditLog,
   Campaign,
   Claim,
   Coupon,
-  Inventory,
   Outbox,
   Participant,
   RewardBatch,
@@ -28,11 +26,6 @@ export type SpinInput = {
 
 export type SpinResult = { spinId: string; outcome: Outcome; claimId: string | null; replay: boolean };
 
-class OutOfStock extends Error {
-  constructor(public outcome: Outcome) {
-    super("out of stock");
-  }
-}
 const isDuplicateKey = (e: unknown) =>
   (e as { code?: number })?.code === 11000 || (e as { errorResponse?: { code?: number } })?.errorResponse?.code === 11000;
 
@@ -49,8 +42,7 @@ async function existingResult(
 }
 
 /**
- * Assign the first (or bonus) spin outcome. The server alone decides the result (Spec §5). The slot in the batch and the
- * prize stock are taken with single atomic updates, so many visitors can spin at the same moment without queuing behind
+ * Assign the first (or bonus) spin outcome. The server alone decides the result (Spec §5). The slot in the batch is taken with a single atomic update, so many visitors can spin at the same moment without queuing behind
  * each other; the spin, claim and outbox event are then written together in one transaction.
  */
 export async function performSpin(input: SpinInput): Promise<SpinResult> {
@@ -65,10 +57,6 @@ export async function performSpin(input: SpinInput): Promise<SpinResult> {
   try {
     return await spinOnce(input);
   } catch (e) {
-    if (e instanceof OutOfStock) {
-      await pauseForStock(campaignId, e.outcome);
-      throw new AppError("OUT_OF_STOCK", "Rewards are temporarily unavailable. Please see the stall team.", 409);
-    }
     if (isDuplicateKey(e)) {
       // The same participant's spin was committed by a parallel request (a double tap): return it instead of failing.
       const done = await existingResult(campaignId, participantId, attempt);
@@ -157,26 +145,14 @@ async function spinOnce(input: SpinInput): Promise<SpinResult> {
   const { batch, slot, configVersion, giveBack: giveBackSlot } = await takeSlot(campaign, input);
   const outcome: Outcome = batch.outcomes[slot];
 
-  // 2. Physical stock, with one atomic guarded update. Out of stock: pause (never skip or swap the outcome) and give the slot back.
-  let reserved = false;
-  if (outcome === "GIFT" || outcome === "LUCKY") {
-    const stock = await Inventory.findOneAndUpdate({ campaignId, outcome, available: { $gt: 0 } }, { $inc: { available: -1, reserved: 1 } });
-    if (!stock) {
-      await giveBackSlot();
-      throw new OutOfStock(outcome);
-    }
-    reserved = true;
-  }
-
-  // 3. Only this visitor's own records go in the transaction (spin, claim, coupon, outbox event), so parallel spins
-  // never touch the same documents. If it fails, the stock and the slot are handed back.
+  // 2. Only this visitor's own records go in the transaction (spin, claim, coupon, outbox event), so parallel spins
+  // never touch the same documents. If it fails, the slot is handed back.
   try {
     const result = await writeSpinRecords({ campaign, participantId, campaignId, attempt, idempotencyKey, outcome, batchId: batch._id, slot, configVersion, now });
     // The first spin locks the reward rules version (idempotent, outside the transaction so it never conflicts).
     void RewardConfig.updateOne({ campaignId, version: configVersion, lockedAt: { $exists: false } }, { $set: { lockedAt: now } }).catch(() => undefined);
     return result;
   } catch (e) {
-    if (reserved) await Inventory.updateOne({ campaignId, outcome }, { $inc: { available: 1, reserved: -1 } }).catch(() => undefined);
     await giveBackSlot();
     throw e;
   }
@@ -215,8 +191,10 @@ async function writeSpinRecords(a: {
               tokenHash: hashToken(claimToken(claimId)),
               displayCode: newDisplayCode(),
               type: outcome,
-              status: "pending",
-              expiresAt: new Date(now.getTime() + (a.campaign.claimExpiryDays ?? 7) * 86_400_000),
+              // A Gift From iZhinga is recorded as claimed the moment it is won. A Lucky Draw entry stays "pending" until the team confirms the winner.
+              // The coin rewards are credited by the team. None of them expire.
+              status: outcome === "GIFT" ? "claimed" : "pending",
+              ...(outcome === "GIFT" ? { claimedAt: now } : {}),
             },
           ],
           { session },
@@ -233,22 +211,5 @@ async function writeSpinRecords(a: {
     return result;
   } finally {
     await session.endSession();
-  }
-}
-
-/** Stock exhausted: pause (never skip or swap the outcome) and leave an audit trail. */
-async function pauseForStock(campaignId: string, outcome: Outcome): Promise<void> {
-  const paused = await Campaign.updateOne(
-    { _id: campaignId, status: "live" },
-    { $set: { status: "paused", pauseReason: `OUT_OF_STOCK:${outcome}` } },
-  );
-  if (paused.modifiedCount > 0) {
-    await AuditLog.create({
-      actorLabel: "system",
-      action: "campaign.auto_paused",
-      entity: "campaign",
-      entityId: campaignId,
-      diff: { reason: `OUT_OF_STOCK:${outcome}` },
-    });
   }
 }

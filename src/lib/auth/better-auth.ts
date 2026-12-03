@@ -16,7 +16,7 @@ import { connectDb } from "@/lib/db/connect";
  * so better-auth's public sign-up endpoint is closed on both.
  */
 
-export const ADMIN_SESSION_SECONDS = 12 * 60 * 60;
+export const ADMIN_SESSION_SECONDS = 24 * 60 * 60;
 export const VISITOR_SESSION_SECONDS = 12 * 60 * 60;
 
 const cost = () => Number(process.env.BCRYPT_COST) || (process.env.NODE_ENV === "production" ? 12 : 10);

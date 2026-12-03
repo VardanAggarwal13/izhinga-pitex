@@ -34,7 +34,7 @@ export const GET = handle(async (_requestId, req: Request) => {
 
   const range = q.from || q.to ? istDayRange(q.from ?? q.to!, q.to ?? q.from!) : {};
   const { filename, csv } = await buildExport(
-    { campaignId: q.campaignId, kind: q.kind, source: q.source, staffId: q.staffId, includePii: Boolean(q.pii), ...range },
+    { campaignId: q.campaignId, kind: q.kind, source: q.source, staffId: q.staffId, includePii: true, ...range },
     { id: ctx.staffId, label: ctx.email },
   );
   return new Response(csv, {

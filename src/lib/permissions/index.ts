@@ -12,7 +12,6 @@ export type Action =
   | "export.pii"
   | "reports.export"
   | "team.manage"
-  | "inventory.adjust"
   | "campaign.manage"
   | "settings.edit"
   | "audit.view"

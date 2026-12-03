@@ -5,18 +5,13 @@ import { useEffect, useState } from "react";
 import { LegalDialog, preloadLegal, type LegalKind } from "@/components/customer/LegalDialog";
 import { useParams, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
-import {
-  Mail,
-  ShieldCheck,
-  Smartphone,
-  UserRound,
-} from "lucide-react";
+import { Mail, ShieldCheck, UserRound } from "lucide-react";
 import { GoogleButton } from "@/components/customer/GoogleButton";
 import { api, apiShared, ApiError, seedShared } from "@/lib/client/api";
 import { campaignBase } from "@/lib/client/paths";
 import { nextStepPath } from "@/lib/client/steps";
 import { RESUME_REDIRECT_SCRIPT } from "@/lib/client/resume";
-import { contactError, nameError, phoneDigits } from "@/lib/validation/registration";
+import { emailError, mobileError, nameError, phoneDigits } from "@/lib/validation/registration";
 import type { ParticipantState } from "@/server/services/participant";
 import type { PublicCampaign } from "@/server/services/campaign";
 import { GradientButton, Notice, Shell } from "@/components/customer/ui";
@@ -36,10 +31,10 @@ const FieldError = ({ children }: { children: React.ReactNode }) => (
   </span>
 );
 
-type Method = "email" | "phone";
 type Values = {
   name: string;
-  contact: string;
+  phone: string;
+  email: string;
   termsConsent: boolean;
 };
 
@@ -69,12 +64,11 @@ function LegalLink({ kind, href, onOpen, children }: { kind: LegalKind; href: st
   );
 }
 
-/** Screen 2: register with a name and an email or mobile number (no password), or continue with Google. */
+/** Screen 2: register with a name, mobile number and email (no password), or continue with Google. */
 export default function RegisterPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
   const [campaign, setCampaign] = useState<PublicCampaign | null>(null);
-  const [method, setMethod] = useState<Method>("email");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [legal, setLegal] = useState<LegalKind | null>(null);
@@ -82,7 +76,7 @@ export default function RegisterPage() {
   // Fields are checked when the visitor leaves them, then re-checked on every keystroke until they are fixed.
   const form = useForm<Values>({
     mode: "onTouched",
-    defaultValues: { name: "", contact: "", termsConsent: false },
+    defaultValues: { name: "", phone: "", email: "", termsConsent: false },
   });
   const { errors } = form.formState;
 
@@ -102,13 +96,6 @@ export default function RegisterPage() {
     return () => clearTimeout(warm);
   }, [slug, router]);
 
-  function chooseMethod(m: Method) {
-    setMethod(m);
-    setError(null);
-    form.clearErrors("contact");
-    form.setValue("contact", "");
-  }
-
   async function submit(values: Values) {
     setError(null);
     setBusy(true);
@@ -117,8 +104,8 @@ export default function RegisterPage() {
         json: {
           slug,
           name: values.name.trim(),
-          channel: method,
-          contact: values.contact.trim(),
+          phone: values.phone.trim(),
+          email: values.email.trim(),
           termsConsent: true,
           marketingConsent: false,
         },
@@ -136,7 +123,6 @@ export default function RegisterPage() {
     }
   }
 
-  const other: Method = method === "email" ? "phone" : "email";
   const hasGoogle = Boolean(process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
 
   return (
@@ -154,7 +140,7 @@ export default function RegisterPage() {
       <Shell
         step={{ done: 0, current: 1 }}
         title="Register for Participation"
-        subtitle={<span className="[@media(max-height:48.75em)]:hidden">Enter your name and your email or mobile number to take part in the PITEX campaign.</span>}
+        subtitle={<span className="[@media(max-height:48.75em)]:hidden">Enter your name, mobile number and email to take part in the PITEX campaign.</span>}
       >
         <div className="mx-auto max-w-[30.5rem]">
         {campaign && campaign.status !== "live" ? (
@@ -205,84 +191,56 @@ export default function RegisterPage() {
               ) : null}
           </>
 
-          <div
-            className="mt-[clamp(0.35rem,1.2svh,0.6rem)] flex items-end justify-between gap-2"
-          >
-            <label className={`${LABEL} !mb-1`} htmlFor="contact">
-              {method === "email" ? "Email address" : "Mobile number"}
-            </label>
-            <button
-              type="button"
-              onClick={() => chooseMethod(other)}
-              className="mb-0.5 inline-flex min-h-8 items-center gap-1 rounded-lg px-1 text-[0.8rem] font-semibold text-brand-blue underline-offset-2 hover:underline"
-            >
-              {other === "phone" ? (
-                <Smartphone size={14} aria-hidden="true" />
-              ) : (
-                <Mail size={14} aria-hidden="true" />
-              )}
-              {other === "phone" ? "Use mobile instead" : "Use email instead"}
-            </button>
-          </div>
-          <div
-            className={`${BOX} ${errors.contact ? "!border-danger !shadow-[0_0_0_3px_rgba(244,63,94,0.12)]" : ""}`}
-          >
-            {method === "phone" ? (
-              <>
-                <svg
-                  viewBox="0 0 24 16"
-                  className="h-4 w-6 shrink-0 rounded-[0.2rem] shadow-[0_0_0_1px_rgba(15,23,42,.12)]"
-                  aria-hidden="true"
-                >
-                  <rect width="24" height="5.4" fill="#FF9933" />
-                  <rect y="5.3" width="24" height="5.4" fill="#fff" />
-                  <rect y="10.6" width="24" height="5.4" fill="#138808" />
-                  <circle
-                    cx="12"
-                    cy="8"
-                    r="2"
-                    fill="none"
-                    stroke="#000080"
-                    strokeWidth=".8"
-                  />
-                </svg>
-                <span className="shrink-0 text-base font-bold text-navy">
-                  +91
-                </span>
-              </>
-            ) : (
-              <Mail
-                size={20}
-                className="shrink-0 text-body"
-                aria-hidden="true"
-              />
-            )}
+          <label className={`${LABEL} mt-[clamp(0.35rem,1.2svh,0.6rem)]`} htmlFor="phone">
+            Mobile number
+          </label>
+          <div className={`${BOX} ${errors.phone ? "!border-danger !shadow-[0_0_0_3px_rgba(244,63,94,0.12)]" : ""}`}>
+            <svg viewBox="0 0 24 16" className="h-4 w-6 shrink-0 rounded-[0.2rem] shadow-[0_0_0_1px_rgba(15,23,42,.12)]" aria-hidden="true">
+              <rect width="24" height="5.4" fill="#FF9933" />
+              <rect y="5.3" width="24" height="5.4" fill="#fff" />
+              <rect y="10.6" width="24" height="5.4" fill="#138808" />
+              <circle cx="12" cy="8" r="2" fill="none" stroke="#000080" strokeWidth=".8" />
+            </svg>
+            <span className="shrink-0 text-base font-bold text-navy">+91</span>
             <input
-              id="contact"
-              key={method}
-              type={method === "phone" ? "tel" : "email"}
-              inputMode={method === "phone" ? "numeric" : "email"}
-              autoComplete={method === "phone" ? "tel-national" : "email"}
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder={
-                method === "phone" ? "e.g. 98765 43210" : "e.g. rahul@gmail.com"
-              }
-              aria-invalid={Boolean(errors.contact) || undefined}
+              id="phone"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="e.g. 98765 43210"
+              aria-invalid={Boolean(errors.phone) || undefined}
               className={INPUT}
-              maxLength={method === "email" ? 254 : undefined}
-              {...form.register("contact", {
-                validate: (v) => contactError(method, v) || true,
-                // Mobile box: only digits, never more than 10, and a pasted +91 / 0 prefix is dropped.
+              {...form.register("phone", {
+                validate: (v) => mobileError(v) || true,
+                // Only digits, never more than 10, and a pasted +91 / 0 prefix is dropped.
                 onChange: (e) => {
-                  if (method === "phone") form.setValue("contact", phoneDigits(e.target.value), { shouldValidate: form.formState.isSubmitted || form.formState.touchedFields.contact });
+                  form.setValue("phone", phoneDigits(e.target.value), { shouldValidate: form.formState.isSubmitted || form.formState.touchedFields.phone });
                 },
               })}
             />
           </div>
-          {errors.contact?.message ? (
-            <FieldError>{errors.contact.message}</FieldError>
-          ) : null}
+          {errors.phone?.message ? <FieldError>{errors.phone.message}</FieldError> : null}
+
+          <label className={`${LABEL} mt-[clamp(0.35rem,1.2svh,0.6rem)]`} htmlFor="email">
+            Email address
+          </label>
+          <div className={`${BOX} ${errors.email ? "!border-danger !shadow-[0_0_0_3px_rgba(244,63,94,0.12)]" : ""}`}>
+            <Mail size={20} className="shrink-0 text-body" aria-hidden="true" />
+            <input
+              id="email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="e.g. rahul@gmail.com"
+              maxLength={254}
+              aria-invalid={Boolean(errors.email) || undefined}
+              className={INPUT}
+              {...form.register("email", { validate: (v) => emailError(v) || true })}
+            />
+          </div>
+          {errors.email?.message ? <FieldError>{errors.email.message}</FieldError> : null}
 
           <>
               <label className="mt-[clamp(0.35rem,1.2svh,0.6rem)] flex min-h-9 cursor-pointer items-center gap-2.5 text-[0.8667rem] leading-snug text-body">

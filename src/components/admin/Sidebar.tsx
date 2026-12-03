@@ -3,17 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BarChart3, Boxes, Gift, History, LayoutDashboard, ListChecks, Megaphone, ScrollText, Settings, UserCog, Users } from "lucide-react";
+import { BarChart3, Boxes, Gift, LayoutDashboard, ListChecks, Megaphone, ScrollText, Settings, UserCog, Users } from "lucide-react";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { SignOut } from "./SignOut";
 
 export const ADMIN_NAV = [
   { href: "/admin", label: "Overview", Icon: LayoutDashboard },
   { href: "/admin/participants", label: "Participants", Icon: Users },
-  { href: "/admin/claims", label: "Claims", Icon: Gift },
+  { href: "/admin/claims", label: "Gifts & Lucky Draw", Icon: Gift },
   { href: "/admin/activities", label: "Activities", Icon: ListChecks },
-  { href: "/admin/spins", label: "Spin history", Icon: History },
-  { href: "/admin/rewards", label: "Rewards & stock", Icon: Boxes },
+  { href: "/admin/rewards", label: "Rewards", Icon: Boxes },
   { href: "/admin/campaigns", label: "Campaigns", Icon: Megaphone },
   { href: "/admin/team", label: "Team", Icon: UserCog },
   { href: "/admin/reports", label: "Reports", Icon: BarChart3 },

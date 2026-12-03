@@ -4,7 +4,7 @@ import { useState } from "react";
 import { btnPrimary, fieldClass } from "./ui";
 
 export function ExportForm({ campaignId, sources, staff }: { campaignId: string; sources: string[]; staff: { id: string; name: string }[] }) {
-  const [v, setV] = useState({ kind: "participants", from: "", to: "", source: "", staffId: "", pii: false });
+  const [v, setV] = useState({ kind: "participants", from: "", to: "", source: "", staffId: "" });
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setV((s) => ({ ...s, [k]: e.target instanceof HTMLInputElement && e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
@@ -12,7 +12,6 @@ export function ExportForm({ campaignId, sources, staff }: { campaignId: string;
     e.preventDefault();
     const q = new URLSearchParams({ campaignId, kind: v.kind });
     for (const k of ["from", "to", "source", "staffId"] as const) if (v[k]) q.set(k, v[k]);
-    if (v.pii) q.set("pii", "1");
     const a = document.createElement("a");
     a.href = `/api/admin/reports/export?${q}`;
     a.click();
@@ -45,10 +44,7 @@ export function ExportForm({ campaignId, sources, staff }: { campaignId: string;
         </select>
       </label>
       <div className="sm:col-span-2">
-        <label className="flex min-h-11 items-start gap-2 text-sm">
-          <input type="checkbox" className="mt-1 size-5" checked={v.pii} onChange={set("pii")} />
-          <span>Include full mobile numbers. Personal data: only export when you need it. This is recorded in the audit log.</span>
-        </label>
+        <p className="text-sm text-body">The file includes each person&apos;s mobile number and email in full.</p>
         <button type="submit" className={`${btnPrimary} mt-3`}>Download CSV</button>
       </div>
     </form>

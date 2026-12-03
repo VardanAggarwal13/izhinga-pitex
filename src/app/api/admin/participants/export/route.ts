@@ -21,7 +21,7 @@ export const GET = handle(async (_requestId, req: Request) => {
   const { campaignId, pii, ...rest } = parsed.data;
   assertCampaignScope(ctx, campaignId);
   if (pii && !can(ctx, "export.pii")) throw new AppError("FORBIDDEN", "Not allowed.", 403);
-  const { filename, csv } = await buildParticipantsExport(toFilters(campaignId, rest), Boolean(pii), { id: ctx.staffId, label: ctx.email });
+  const { filename, csv } = await buildParticipantsExport(toFilters(campaignId, rest), { id: ctx.staffId, label: ctx.email });
   return new Response(`﻿${csv}`, {
     headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="${filename}"`, "cache-control": "no-store" },
   });

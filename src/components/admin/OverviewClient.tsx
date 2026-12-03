@@ -208,26 +208,6 @@ export function OverviewClient({
           </ul>
         </Panel>
 
-        <Panel title="Stock">
-          {data.stock.length === 0 ? (
-            <EmptyState>No stock records. Add stock under Rewards &amp; stock.</EmptyState>
-          ) : (
-            <div className="overflow-x-auto"><table className="w-full min-w-[320px] text-sm tabular-nums">
-              <thead>
-                <tr className="text-left text-[11px] uppercase text-body [&>th]:px-2 [&>th]:font-semibold"><th className="py-2 pl-0">SKU</th><th>Available</th><th>Reserved</th><th>Fulfilled</th></tr>
-              </thead>
-              <tbody>
-                {data.stock.map((s) => (
-                  <tr key={s.sku} className="border-t border-line [&>td]:px-2">
-                    <td className="py-2.5 pl-0">{s.label ?? s.sku}{s.available === 0 ? <> <Badge tone="bad">Out</Badge></> : s.available < 10 ? <> <Badge tone="warn">Low</Badge></> : null}</td>
-                    <td>{s.available}</td><td>{s.reserved}</td><td>{s.fulfilled}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table></div>
-          )}
-        </Panel>
-
         <Panel title="Digital rewards (confirmed by integration only)">
           <p className="text-sm">
             Coupons issued <b>{data.coupons.issued}</b> · redeemed <b>{data.coupons.redeemed}</b> · pending <b>{data.coupons.pending}</b> · failed <b>{data.coupons.failed}</b>

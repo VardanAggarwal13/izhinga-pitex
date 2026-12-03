@@ -11,7 +11,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     title: "Who can take part",
     body: (
       <>
-        <p>Anyone can take part by registering with their name and an email address or Indian mobile number.</p>
+        <p>Anyone can take part by registering with their name, an email address and an Indian mobile number.</p>
         <p>Each person may register once and receive one spin, and one entry is allowed from each phone. Entries that are false, duplicated or made with automated tools may be cancelled, together with any reward won.</p>
       </>
     ),
@@ -32,7 +32,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>The wheel can land on: 100 iZ Coins worth of ₹100/-, 300 iZ Coins worth of ₹300/-, a Gift From iZhinga, a Lucky Draw, or “Oops! Better luck next time”.</p>
-        <p>Your result is decided by the system when you spin and cannot be changed, swapped or exchanged for cash. Rewards depend on campaign allocation and availability while stocks last.</p>
+        <p>Your result is decided by the system when you spin and cannot be changed, swapped or exchanged for cash.</p>
       </>
     ),
   },
@@ -40,7 +40,9 @@ export const TERMS_SECTIONS: LegalSection[] = [
     title: "Claiming your reward",
     body: (
       <>
-        <p>Show your reward screen to the iZhinga stall team to claim a physical reward. Each reward shows the date until which it can be claimed. A reward that is not claimed by then expires.</p>
+        <p>Show your reward screen to the iZhinga stall team to claim a Gift From iZhinga.</p>
+        <p>iZ Coins (100 or 300) are credited to your iZhinga app account within 24 to 48 hours. See the iZ Coins terms below.</p>
+        <p>To enter the Lucky Draw, contact the iZhinga team at the stall to confirm your entry. The winners are announced on Saturday, 5 December and Sunday, 6 December, and the team contacts them using the mobile number or email they registered with.</p>
         <p>The details of each reward, such as how a coupon can be used, are shown on your reward screen.</p>
       </>
     ),
@@ -83,7 +85,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     title: "What we collect",
     body: (
       <ul>
-        <li>Your name and the email address or mobile number you register with.</li>
+        <li>Your name, and the email address and mobile number you register with.</li>
         <li>If you choose Continue with Google, the name and email address Google shares with us.</li>
         <li>What you do in the campaign: the activities you complete, your spin result and your reward claim.</li>
         <li>Which stall QR code brought you here, so we can see how the campaign is working.</li>
@@ -96,7 +98,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     title: "How we protect it",
-    body: <p>Your email address or mobile number is stored encrypted. Only authorised iZhinga team members can see participant details, and only to run the campaign.</p>,
+    body: <p>Your email address and mobile number are stored encrypted. Only authorised iZhinga team members can see participant details, and only to run the campaign.</p>,
   },
   {
     title: "Who can see it",

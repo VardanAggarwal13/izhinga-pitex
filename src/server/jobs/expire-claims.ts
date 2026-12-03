@@ -1,12 +1,11 @@
 import mongoose from "mongoose";
-import { AuditLog, Claim, Inventory } from "@/server/models";
+import { AuditLog, Claim } from "@/server/models";
 
-const STALL_CLAIMABLE = ["GIFT", "LUCKY"];
+// Rewards no longer expire: a gift is claimed when it is won and a Lucky Draw entry waits for the team to confirm the winner.
+const STALL_CLAIMABLE: string[] = [];
 
 /**
- * Expire unclaimed stall rewards past their deadline and put their reserved stock back on the shelf,
- * so unredeemed wins cannot drain `available` and pause the campaign (Spec §5: reversible only by an
- * audited process). Each claim is handled in its own transaction using a compare-and-set on status,
+ * Expire unclaimed stall rewards past their deadline. Each claim is handled in its own transaction using a compare-and-set on status,
  * so a redemption racing the sweep ends with exactly one winner. Safe to run concurrently.
  */
 export async function expireClaims(now = new Date(), limit = 200): Promise<{ expired: number }> {
@@ -24,11 +23,6 @@ export async function expireClaims(now = new Date(), limit = 200): Promise<{ exp
         );
         if (!claim) return;
         handled = true;
-        await Inventory.updateOne(
-          { campaignId: claim.campaignId, outcome: claim.type, reserved: { $gt: 0 } },
-          { $inc: { reserved: -1, available: 1 } },
-          { session },
-        );
         await AuditLog.create(
           [{ actorLabel: "system", action: "claim.expire", entity: "claim", entityId: String(claim._id), diff: { type: claim.type } }],
           { session },

@@ -4,8 +4,8 @@ import { campaignHome, campaignBase } from "@/lib/client/paths";
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Clock, Headset, PartyPopper, Ticket } from "lucide-react";
-import { api, apiShared, ApiError, formatIst, peekShared } from "@/lib/client/api";
+import { Headset, PartyPopper } from "lucide-react";
+import { api, apiShared, ApiError, peekShared } from "@/lib/client/api";
 import type { ParticipantState } from "@/server/services/participant";
 import type { PublicCampaign } from "@/server/services/campaign";
 import { usePolling } from "@/lib/client/usePolling";
@@ -140,33 +140,22 @@ export default function RewardPage() {
             <Notice>{me.campaign.bonusEnabled ? "A bonus spin may be available. Ask the stall team." : "Thank you for playing with iZhinga!"}</Notice>
           </div>
         ) : (
-          <p className="mx-auto mt-4 max-w-[32ch] text-balance text-center text-[1rem] font-medium leading-[1.5] text-navy">Show this screen to the stall team to claim your reward.</p>
+          spin.outcome === "LUCKY" ? (
+            <div className="mx-auto mt-4 max-w-[30rem] rounded-2xl bg-white/80 p-4 text-center shadow-[0_0_0_1px_rgba(226,232,240,0.95)]">
+              <p className="text-[1rem] font-bold leading-[1.45] text-navy">Contact the iZhinga team at the stall to confirm your Lucky Draw entry.</p>
+              <p className="mt-2 text-[0.9375rem] leading-[1.55] text-body">The Lucky Draw winners will be announced on Saturday, 5 December and Sunday, 6 December.</p>
+            </div>
+          ) : spin.outcome === "GIFT" ? (
+            <p className="mx-auto mt-4 max-w-[32ch] text-balance text-center text-[1rem] font-medium leading-[1.5] text-navy">Show this screen to the iZhinga stall team to claim your reward.</p>
+          ) : (
+            <div className="mx-auto mt-4 max-w-[30rem] rounded-2xl bg-white/80 p-4 text-center shadow-[0_0_0_1px_rgba(226,232,240,0.95)]">
+              <p className="text-[1rem] font-bold leading-[1.45] text-navy">Your iZ Coins will be credited to your iZhinga app account within 24 to 48 hours.</p>
+              <p className="mt-2 text-[0.9375rem] leading-[1.55] text-body">Sign up on the iZhinga app with the same mobile number or email you used here.</p>
+            </div>
+          )
         )}
 
-        {reward && !isRetry ? (
-          <>
-            <div className="mt-3 grid grid-cols-1 items-center gap-3 min-[400px]:grid-cols-[1fr_auto_1fr] rounded-2xl bg-white/70 p-3.5 shadow-[0_0_0_1px_rgba(226,232,240,0.95)] sm:gap-4 sm:p-4">
-              <div className="flex items-center gap-3">
-                <Ticket className="size-6 shrink-0 text-brand-purple sm:size-[1.9rem]" strokeWidth={1.7} aria-hidden="true" />
-                <div>
-                  <p className="text-[0.8125rem] text-body">Claim code</p>
-                  <p className="whitespace-nowrap font-mono text-[1rem] font-extrabold tracking-[0.02em] text-navy sm:text-[1.1875rem]">{reward.displayCode}</p>
-                </div>
-              </div>
-              <span aria-hidden="true" className="hidden h-10 w-px bg-line min-[400px]:block" />
-              <div className="flex items-center gap-3">
-                <Clock className="size-6 shrink-0 text-brand-purple sm:size-[1.9rem]" strokeWidth={1.7} aria-hidden="true" />
-                <div>
-                  <p className="text-[0.8125rem] text-body">{reward.status === "claimed" ? "Claimed on" : reward.status === "expired" ? "Expired on" : "Valid until"}</p>
-                  <p className="text-[0.8125rem] font-semibold leading-snug text-navy sm:text-[0.9375rem]">
-                    {reward.status === "claimed" && reward.claimedAt ? formatIst(reward.claimedAt) : reward.expiresAt ? formatIst(reward.expiresAt) : "Today"} IST
-                  </p>
-                </div>
-              </div>
-            </div>
-            {terms ? <p className="mx-auto mt-3 max-w-[44ch] text-center text-xs leading-relaxed text-body">{terms}</p> : null}
-          </>
-        ) : null}
+        {!isRetry && terms ? <p className="mx-auto mt-3 max-w-[44ch] text-center text-xs leading-relaxed text-body">{terms}</p> : null}
 
         {error ? (
           <div className="mt-4 space-y-2">

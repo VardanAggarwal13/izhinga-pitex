@@ -5,7 +5,7 @@
  */
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { Campaign, Inventory, RewardConfig, syncAllIndexes } from "../src/server/models";
+import { Campaign, RewardConfig, syncAllIndexes } from "../src/server/models";
 import { createStaffUser } from "../src/server/services/auth/staff";
 
 const PORT = Number(process.env.DEV_DB_PORT ?? 27111);
@@ -34,8 +34,6 @@ async function main() {
     weights: { MILES: 15, RETRY: 15, GIFT: 25, COUPON: 25, LUCKY: 20 },
     prizeTerms: { GIFT: "Demo gift terms. Collect at the stall.", COUPON: "Demo coupon terms." },
   });
-  await Inventory.create({ campaignId: c._id, sku: "GIFT-1", outcome: "GIFT", label: "iZhinga gift", available: 500 });
-  await Inventory.create({ campaignId: c._id, sku: "LUCKY-1", outcome: "LUCKY", label: "Lucky prize", available: 50 });
   await createStaffUser({ email: "admin@example.com", password: "dev-password-12345", name: "Dev Admin" });
 
   console.log(`DEV_DB_READY ${uri}`);

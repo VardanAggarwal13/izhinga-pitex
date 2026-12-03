@@ -9,7 +9,6 @@ export { RewardConfig } from "./reward-config";
 export { RewardBatch } from "./reward-batch";
 export { Spin } from "./spin";
 export { Claim } from "./claim";
-export { Inventory } from "./inventory";
 export { Coupon } from "./coupon";
 export { StaffUser } from "./staff-user";
 export { AuditLog } from "./audit-log";

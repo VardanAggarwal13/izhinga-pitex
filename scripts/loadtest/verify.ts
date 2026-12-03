@@ -32,8 +32,6 @@ async function main() {
   console.log("      outcomes:", JSON.stringify(byOutcome));
   ok("coupons = COUPON wins", await count("coupons"), byOutcome.COUPON ?? 0);
   ok("outbox events = COUPON + MILES wins", await count("outboxes"), (byOutcome.COUPON ?? 0) + (byOutcome.MILES ?? 0));
-  const inv = await db.collection("inventories").find({}).toArray();
-  for (const i of inv) ok(`${i.sku} stock reserved matches wins`, i.reserved, byOutcome[i.outcome] ?? 0);
   ok("registrations that left an orphan (spin without participant)", (await db.collection("spins").aggregate([{ $lookup: { from: "participants", localField: "participantId", foreignField: "_id", as: "p" } }, { $match: { p: { $size: 0 } } }, { $count: "c" }]).toArray())[0]?.c ?? 0, 0);
 
   console.log("--- admin dashboard queries ---");

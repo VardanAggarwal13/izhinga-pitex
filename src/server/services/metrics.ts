@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { cached } from "@/lib/ttl-cache";
-import { Campaign, Claim, Coupon, EventLog, Inventory, Outbox, Participant, RewardConfig, Spin, OUTCOMES, type Outcome } from "@/server/models";
+import { Campaign, Claim, Coupon, EventLog, Outbox, Participant, RewardConfig, Spin, OUTCOMES, type Outcome } from "@/server/models";
 import { BATCH_COMPOSITION, BATCH_SIZE, compositionFromWeights } from "@/server/services/allocation/batch";
 
 export type OverviewFilter = { campaignId: string; from?: Date; to?: Date; source?: string; staffId?: string };
@@ -16,7 +16,6 @@ export type OverviewDTO = {
   /** Stall-claimable rewards only (GIFT, LUCKY). rate = claimed / issued, null when none issued. */
   claims: { issued: number; claimed: number; pending: number; rate: number | null };
   allocation: { outcome: Outcome; actual: number; actualShare: number; targetShare: number; deviation: number }[];
-  stock: { sku: string; outcome: string; label?: string; available: number; reserved: number; fulfilled: number }[];
   coupons: { issued: number; redeemed: number; pending: number; failed: number };
   miles: { credited: number; failed: number; pending: number };
   daily: { date: string; registrations: number; firstSpins: number }[];
@@ -59,7 +58,7 @@ async function computeOverview(f: OverviewFilter): Promise<OverviewDTO> {
   const { campaignId, r, pf, spinMatch, claimMatch } = await resolveFilters(f);
   const scanMatch = { campaignId, type: "scan", ...(f.source ? { source: f.source } : {}), ...(r ? { createdAt: r } : {}) };
 
-  const [registrations, eligible, spinGroups, claimGroups, scanFacets, stock, couponGroups, milesGroups, dailyRegs, dailySpins, campaignDoc] =
+  const [registrations, eligible, spinGroups, claimGroups, scanFacets, couponGroups, milesGroups, dailyRegs, dailySpins, campaignDoc] =
     await Promise.all([
       Participant.countDocuments({ ...pf, ...(r ? { registeredAt: r } : {}) }),
       Participant.countDocuments({ ...pf, eligibleAt: r ?? { $exists: true } }),
@@ -76,10 +75,6 @@ async function computeOverview(f: OverviewFilter): Promise<OverviewDTO> {
               },
             },
           ]),
-      Inventory.find({ campaignId })
-        .select("sku outcome label available reserved fulfilled")
-        .sort({ sku: 1 })
-        .lean<{ sku: string; outcome: string; label?: string; available: number; reserved: number; fulfilled: number }[]>(),
       Coupon.aggregate([{ $match: { campaignId } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
       Outbox.aggregate([{ $match: { campaignId, type: "MILES_CREDIT" } }, { $group: { _id: "$status", n: { $sum: 1 } } }]),
       Participant.aggregate([
@@ -148,7 +143,6 @@ async function computeOverview(f: OverviewFilter): Promise<OverviewDTO> {
     bonusSpins,
     claims: { issued, claimed, pending, rate: issued > 0 ? claimed / issued : null },
     allocation,
-    stock: stock.map((s) => ({ sku: s.sku, outcome: s.outcome, label: s.label, available: s.available, reserved: s.reserved, fulfilled: s.fulfilled })),
     coupons: {
       // Only integration-confirmed states count as issued/redeemed (Spec §8).
       issued: count(couponGroups, "issued"),

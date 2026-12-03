@@ -1,12 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Eye, EyeOff, X } from "lucide-react";
+import { X } from "lucide-react";
 import { api, ApiError, formatIst } from "@/lib/client/api";
 import { REWARD_LABELS } from "@/server/services/campaign-labels";
 import type { ParticipantDetail, ParticipantRow } from "@/server/services/admin-participants";
 import { Badge, btnGhost, EmptyState } from "./ui";
-import { useToast } from "./Toaster";
 
 const prize = (k: string | null) => (k ? (REWARD_LABELS.find((r) => r.key === k)?.label ?? k) : "—");
 const METHOD: Record<string, string> = { phone: "Mobile", email: "Email", google: "Google" };
@@ -27,22 +26,9 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
 }
 
 function DetailDialog({ id, name, onClose }: { id: string; name: string; onClose: () => void }) {
-  const toast = useToast();
   const [detail, setDetail] = useState<ParticipantDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [revealing, setRevealing] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
-
-  const reveal = useCallback(() => {
-    setRevealing(true);
-    api<ParticipantDetail>(`/api/admin/participants/${id}?reveal=1`)
-      .then((d) => {
-        setDetail(d);
-        toast.show("Contact revealed. This was recorded in the audit log.");
-      })
-      .catch((e) => toast.show(e instanceof ApiError ? e.message : "Could not reveal the contact.", "error"))
-      .finally(() => setRevealing(false));
-  }, [id, toast]);
 
   useEffect(() => {
     let live = true;
@@ -84,14 +70,7 @@ function DetailDialog({ id, name, onClose }: { id: string; name: string; onClose
             <div className="space-y-6">
               <dl>
                 <Row k="Contact">
-                  <span className="inline-flex flex-wrap items-center justify-end gap-2">
-                    <span className="font-mono">{detail.contact}</span>
-                    {detail.contactMasked ? (
-                      <button type="button" disabled={revealing} className={`${btnGhost} !min-h-8 !px-2.5 !py-1 text-xs`} onClick={reveal}>
-                        <Eye size={13} aria-hidden="true" className="mr-1 inline" />{revealing ? "Revealing…" : "Reveal"}
-                      </button>
-                    ) : <EyeOff size={14} aria-label="Revealed" className="text-faint" />}
-                  </span>
+                  <span className="select-all break-all font-mono">{detail.contact}</span>
                 </Row>
                 <Row k="Signed up with">{METHOD[detail.authMethod] ?? detail.authMethod}{detail.identityVerified ? " (verified)" : ""}</Row>
                 <Row k="Registered (IST)">{formatIst(detail.registeredAt ?? undefined)}</Row>
@@ -170,7 +149,7 @@ export function ParticipantsTable({ items, empty }: { items: ParticipantRow[]; e
             {items.map((p) => (
               <tr key={p.id}>
                 <td className="whitespace-nowrap border-b border-line px-2.5 py-3 font-semibold">{p.name}</td>
-                <td className="whitespace-nowrap border-b border-line px-2.5 py-3 font-mono text-[0.8rem]">{p.maskedContact}</td>
+                <td className="whitespace-nowrap border-b border-line px-2.5 py-3 font-mono text-[0.8rem]">{p.contact}</td>
                 <td className="whitespace-nowrap border-b border-line px-2.5 py-3">{formatIst(p.registeredAt ?? undefined)}</td>
                 <td className="whitespace-nowrap border-b border-line px-2.5 py-3">{p.source ?? "—"}</td>
                 <td className="whitespace-nowrap border-b border-line px-2.5 py-3">{p.activitiesDone} of 4</td>

@@ -4,7 +4,7 @@ import { campaignBase } from "@/lib/client/paths";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowRight, Check, Gift, Lock, MapPin } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Gift, Lock, MapPin } from "lucide-react";
 import { api, apiShared, ApiError, peekShared, seedShared } from "@/lib/client/api";
 import { nextStepPath } from "@/lib/client/steps";
 import { usePolling } from "@/lib/client/usePolling";
@@ -305,6 +305,40 @@ export default function ActivitiesPage() {
             );
           })}
         </ul>
+
+        {/* Help for the rating task: where to tap on Google Play, and questions to think about. Users write in their own words. */}
+        {(
+          <details className="group mt-3 rounded-3xl bg-white/80 shadow-[0_0_0_1px_rgba(226,232,240,0.95),0_14px_28px_-20px_rgba(76,56,180,0.4)] backdrop-blur-md">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-3xl px-5 py-3.5 text-[0.9375rem] font-bold text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple [&::-webkit-details-marker]:hidden">
+              How to leave your review
+              <ChevronDown size={18} className="shrink-0 text-brand-purple transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="space-y-4 px-5 pb-5 text-[0.875rem] leading-[1.55] text-body">
+              <ol className="space-y-2.5">
+                {[
+                  "Tap Rate & Review iZhinga above. Google Play opens.",
+                  "Scroll down to Ratings and reviews.",
+                  "Tap Rate this app, choose your stars and tap Write a review.",
+                  "Post it, then come back here.",
+                ].map((step, i) => (
+                  <li key={step} className="flex gap-3">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-blue-tint text-[0.75rem] font-extrabold text-brand-blue">{i + 1}</span>
+                    <span className="pt-px">{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <div>
+                <p className="font-bold text-navy">Not sure what to write? Think about:</p>
+                <ul className="mt-1.5 list-disc space-y-1 pl-5">
+                  <li>What did you like about finding or booking your trip?</li>
+                  <li>Which feature would you use most?</li>
+                  <li>How easy was the app to use?</li>
+                </ul>
+                <p className="mt-2">Write it in your own words, based on your own experience.</p>
+              </div>
+            </div>
+          </details>
+        )}
 
         {/* Progress */}
         <section className="mt-4 rounded-3xl bg-white/80 p-5 shadow-[0_0_0_1px_rgba(226,232,240,0.95),0_14px_28px_-20px_rgba(76,56,180,0.4)] backdrop-blur-md" aria-label="Your progress">

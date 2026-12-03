@@ -14,8 +14,8 @@ export const runtime = "nodejs";
 const body = z.object({
   slug: z.string().min(1).max(64),
   name: z.string().trim().min(1).max(60),
-  channel: z.enum(["email", "phone"]),
-  contact: z.string().trim().min(5).max(254),
+  email: z.string().trim().min(5).max(254),
+  phone: z.string().trim().min(10).max(20),
   termsConsent: z.literal(true),
   marketingConsent: z.boolean().optional(),
 });

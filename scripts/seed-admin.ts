@@ -4,7 +4,7 @@
  */
 import mongoose from "mongoose";
 import { connectDb } from "../src/lib/db/connect";
-import { Campaign, Inventory, RewardConfig, StaffUser, syncAllIndexes } from "../src/server/models";
+import { Campaign, RewardConfig, StaffUser, syncAllIndexes } from "../src/server/models";
 import { createStaffUser } from "../src/server/services/auth/staff";
 
 async function main() {
@@ -32,8 +32,6 @@ async function main() {
       weights: { MILES: 15, RETRY: 15, GIFT: 25, COUPON: 25, LUCKY: 20 },
       prizeTerms: {},
     });
-    await Inventory.create({ campaignId: campaign._id, sku: "GIFT-1", outcome: "GIFT", label: "iZhinga gift (stock pending)", available: 0 });
-    await Inventory.create({ campaignId: campaign._id, sku: "LUCKY-1", outcome: "LUCKY", label: "Lucky iZhinger prize (pending)", available: 0 });
     console.log("Created draft campaign 'pitex' (status: draft; go-live gated)");
   }
   await mongoose.disconnect();

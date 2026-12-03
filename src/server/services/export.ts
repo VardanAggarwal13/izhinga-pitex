@@ -1,4 +1,4 @@
-import { fullContact, maskedContact } from "./contact";
+import { fullContact } from "./contact";
 import { formatIst } from "@/lib/client/api";
 import { Claim, Participant, Spin } from "@/server/models";
 import { audit, type AuditActor } from "./audit";
@@ -13,18 +13,17 @@ const label = (k: string) => REWARD_LABELS.find((r) => r.key === k)?.label ?? k;
 const MAX_ROWS = 50_000;
 
 /**
- * CSV export using exactly the same filters as the dashboard. Phone numbers are masked unless
- * includePii is set (admin only; audited). The route enforces who may call this.
+ * CSV export using exactly the same filters as the dashboard. Mobile numbers and emails are included in full. The route enforces who may call this.
  */
 export async function buildExport(input: ExportInput, actor: AuditActor): Promise<{ filename: string; csv: string; rowCount: number }> {
   const f = await resolveFilters(input);
-  const phone = (d: { encryptedPhone?: string | null; encryptedEmail?: string | null }) => (input.includePii ? fullContact(d) : maskedContact(d));
+  const phone = (d: { encryptedPhone?: string | null; encryptedEmail?: string | null }) => fullContact(d);
   let header: string[];
   let rows: CsvCell[][];
 
   if (input.kind === "participants") {
     const docs = await Participant.find(f.participantMatch).sort({ registeredAt: 1 }).limit(MAX_ROWS);
-    header = ["Name", "Mobile or email", "Registered (IST)", "Source", "Checked in (IST)", "Marketing consent", "Terms version"];
+    header = ["Name", "Mobile / Email", "Registered (IST)", "Source", "Checked in (IST)", "Marketing consent", "Terms version"];
     rows = docs.map((d) => [
       d.name,
       phone(d),
@@ -37,7 +36,7 @@ export async function buildExport(input: ExportInput, actor: AuditActor): Promis
   } else if (input.kind === "spins") {
     const spins = await Spin.find(f.spinMatch).sort({ createdAt: 1 }).limit(MAX_ROWS);
     const people = new Map((await Participant.find({ _id: { $in: spins.map((s) => s.participantId) } })).map((p) => [String(p._id), p]));
-    header = ["When (IST)", "Participant", "Mobile or email", "Spin", "Outcome"];
+    header = ["When (IST)", "Participant", "Mobile / Email", "Spin", "Outcome"];
     rows = spins.map((s) => {
       const p = people.get(String(s.participantId));
       return [formatIst(s.createdAt.toISOString()), p?.name ?? "", p ? phone(p) : "", s.attempt === 1 ? "First" : "Bonus", label(s.outcome)];

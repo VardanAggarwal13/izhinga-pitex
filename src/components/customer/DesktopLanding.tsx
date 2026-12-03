@@ -16,7 +16,7 @@ import { BALLS } from "@/lib/brand";
  */
 
 const STEPS: { title: string; text: string; art: { src: string; w: number; h: number }; ball: readonly [string, string, string] }[] = [
-  { title: "Register", text: "Sign up with your name and your email or mobile number, or continue with Google.", art: { src: "/brand/ref/pitex-step-register-v2.webp", w: 640, h: 989 }, ball: BALLS.blue },
+  { title: "Register", text: "Sign up with your name, mobile number and email, or continue with Google.", art: { src: "/brand/ref/pitex-step-register-v2.webp", w: 640, h: 989 }, ball: BALLS.blue },
   { title: "Stay Connected", text: "Follow iZhinga on Instagram and Facebook, download and register on the app, and share a review.", art: { src: "/brand/ref/pitex-step-activities-v2.webp", w: 640, h: 906 }, ball: BALLS.purple },
   { title: "Spin & Win", text: "Once you're eligible, spin the wheel to win exciting rewards and claim them at our stall.", art: { src: "/brand/ref/pitex-step-spin-v2.webp", w: 640, h: 684 }, ball: BALLS.pink },
 ];

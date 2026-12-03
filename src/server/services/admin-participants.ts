@@ -2,11 +2,10 @@ import mongoose from "mongoose";
 import { AppError } from "@/lib/http";
 import { emailHash, phoneHash } from "@/lib/crypto/phone";
 import { normalizeEmail } from "@/lib/validation/email";
-import { fullContact, maskedContact } from "./contact";
+import { fullContact } from "./contact";
 import { normalizeIndianMobile } from "@/lib/validation/phone";
 import { ActivityLog, Claim, Participant, Spin } from "@/server/models";
 import type { Outcome } from "@/server/models/outcomes";
-import { audit, type AuditActor } from "./audit";
 import { cached } from "@/lib/ttl-cache";
 
 /** The four activities a visitor can complete (the stall check-in is tracked separately as "Checked in"). */
@@ -29,7 +28,8 @@ export type ParticipantFilters = {
 export type ParticipantRow = {
   id: string;
   name: string;
-  maskedContact: string;
+  /** Mobile number and email, always shown in full to admins. */
+  contact: string;
   authMethod: string;
   eligible: boolean;
   registeredAt: string | null;
@@ -121,7 +121,7 @@ type ListDoc = {
 const toRow = (d: ListDoc, e: Enrichment): ParticipantRow => ({
   id: String(d._id),
   name: d.name,
-  maskedContact: maskedContact(d),
+  contact: fullContact(d),
   authMethod: d.authMethod ?? "phone",
   eligible: Boolean(d.eligibleAt),
   registeredAt: d.registeredAt ? new Date(d.registeredAt).toISOString() : null,
@@ -133,7 +133,7 @@ const toRow = (d: ListDoc, e: Enrichment): ParticipantRow => ({
 
 const LIST_FIELDS = "name authMethod encryptedPhone encryptedEmail eligibleAt registeredAt source";
 
-/** Paginated list with wins and claim status. Contacts are always masked here; full details need getParticipantDetail(reveal). */
+/** Paginated list with wins and claim status. Admins see each person's full mobile number and email. */
 export async function listParticipants(opts: ParticipantFilters & { page: number; pageSize: number }): Promise<{ items: ParticipantRow[]; total: number }> {
   const match = await buildMatch(opts);
   if (!match) return { items: [], total: 0 };
@@ -180,7 +180,6 @@ export type ParticipantDetail = {
   id: string;
   name: string;
   contact: string;
-  contactMasked: boolean;
   authMethod: string;
   identityVerified: boolean;
   registeredAt: string | null;
@@ -195,10 +194,9 @@ export type ParticipantDetail = {
 const iso = (d?: Date | null) => (d ? new Date(d).toISOString() : null);
 
 /**
- * Everything about one participant for the "view" dialog. The contact stays masked unless `reveal` is true,
- * and a reveal is recorded in the audit log.
+ * Everything about one participant for the "view" dialog, with the full mobile number and email.
  */
-export async function getParticipantDetail(id: string, reveal: boolean, actor: AuditActor): Promise<ParticipantDetail> {
+export async function getParticipantDetail(id: string): Promise<ParticipantDetail> {
   if (!mongoose.isValidObjectId(id)) throw new AppError("NOT_FOUND", "Participant not found.", 404);
   const p = await Participant.findById(id);
   if (!p) throw new AppError("NOT_FOUND", "Participant not found.", 404);
@@ -209,12 +207,10 @@ export async function getParticipantDetail(id: string, reveal: boolean, actor: A
       { displayCode: string; type: string; status: string; createdAt: Date; claimedAt?: Date; expiresAt?: Date }[]
     >(),
   ]);
-  if (reveal) await audit({ actor, action: "participant.view_full", entity: "participant", entityId: id });
   return {
     id: String(p._id),
     name: p.name,
-    contact: reveal ? fullContact(p) : maskedContact(p),
-    contactMasked: !reveal,
+    contact: fullContact(p),
     authMethod: p.authMethod ?? "phone",
     identityVerified: Boolean(p.identityVerified),
     registeredAt: iso(p.registeredAt),
@@ -237,7 +233,7 @@ export async function getParticipantDetail(id: string, reveal: boolean, actor: A
 export const MAX_EXPORT_ROWS = 50_000;
 
 /** Stream-friendly generator of export rows: reads participants in batches of 500 and enriches each batch together. */
-export async function* exportParticipantRows(f: ParticipantFilters, includeContact: boolean): AsyncGenerator<{
+export async function* exportParticipantRows(f: ParticipantFilters): AsyncGenerator<{
   doc: ListDoc & { consent?: { marketing?: boolean; termsVersion?: string } };
   contact: string;
   e: Enrichment;
@@ -256,7 +252,7 @@ export async function* exportParticipantRows(f: ParticipantFilters, includeConta
     if (batch.length === 0) return;
     const ids = batch.map((d) => d._id);
     const e = await enrich(ids);
-    for (const doc of batch) yield { doc, contact: includeContact ? fullContact(doc) : maskedContact(doc), e, activityKeys: e.activityKeys.get(String(doc._id)) ?? [] };
+    for (const doc of batch) yield { doc, contact: fullContact(doc), e, activityKeys: e.activityKeys.get(String(doc._id)) ?? [] };
     batch = [];
   };
   for await (const doc of cursor) {

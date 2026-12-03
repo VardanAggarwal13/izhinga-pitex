@@ -7,7 +7,7 @@ export const STAGES: { key: string; label: string; title: string; text: string; 
     key: "register",
     label: "Register",
     title: "Register",
-    text: "Enter your name and your email or mobile number, or continue with Google.",
+    text: "Enter your name, mobile number and email, or continue with Google.",
     Icon: UserRound,
     a: BALLS.blue[0],
     b: BALLS.blue[1],

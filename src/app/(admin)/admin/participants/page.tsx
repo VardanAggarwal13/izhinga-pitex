@@ -46,7 +46,7 @@ export default async function ParticipantsPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title="Participants" description="Everyone who registered, what they won and whether they have claimed it. Contacts are masked until you open a person and reveal them." action={<AutoRefresh />} />
+      <PageHeader title="Participants" description="Everyone who registered, what they won and whether they have claimed it. Each person's mobile number and email are shown in full." action={<AutoRefresh />} />
       <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <KpiCard label="Registered" value={totals.registered.toLocaleString("en-IN")} icon={<Users size={20} />} tone="blue" />
         <KpiCard label="Checked in" value={totals.checkedIn.toLocaleString("en-IN")} icon={<CheckCircle2 size={20} />} tone="teal" />

@@ -9,13 +9,12 @@ const ACTIVITY_LABEL: Record<string, string> = { instagram: "Instagram", faceboo
 const METHOD_LABEL: Record<string, string> = { phone: "Mobile", email: "Email", google: "Google" };
 
 /**
- * CSV of every participant that matches the filters, with what they won. Contacts are masked unless
- * `includeContact` is set; that needs the admin permission and is written to the audit log.
+ * CSV of every participant that matches the filters, with what they won, including each full mobile number and email (admin only; recorded in the audit log).
  */
-export async function buildParticipantsExport(f: ParticipantFilters, includeContact: boolean, actor: AuditActor) {
-  const header = ["Name", "Contact", "Sign-in method", "Registered (IST)", "Source", "Checked in (IST)", "Activities done", "Activities", "Prize won", "Claim code", "Claim status", "Marketing consent", "Terms version"];
+export async function buildParticipantsExport(f: ParticipantFilters, actor: AuditActor) {
+  const header = ["Name", "Mobile / Email", "Sign-in method", "Registered (IST)", "Source", "Checked in (IST)", "Activities done", "Activities", "Prize won", "Claim code", "Claim status", "Marketing consent", "Terms version"];
   const rows: CsvCell[][] = [header];
-  for await (const { doc, contact, e, activityKeys } of exportParticipantRows(f, includeContact)) {
+  for await (const { doc, contact, e, activityKeys } of exportParticipantRows(f)) {
     const id = String(doc._id);
     const outcome = e.outcomes.get(id);
     const claim = e.claims.get(id);
@@ -37,7 +36,7 @@ export async function buildParticipantsExport(f: ParticipantFilters, includeCont
   }
   const count = rows.length - 1;
   await audit({ actor, action: "export.create", entity: "campaign", entityId: f.campaignId, diff: { kind: "participants", rows: count, status: f.status, outcome: f.outcome, claim: f.claim, source: f.source, q: Boolean(f.q) } });
-  if (includeContact) await audit({ actor, action: "export.pii", entity: "campaign", entityId: f.campaignId, diff: { kind: "participants", rows: count } });
+  await audit({ actor, action: "export.pii", entity: "campaign", entityId: f.campaignId, diff: { kind: "participants", rows: count } });
   const stamp = new Date().toISOString().slice(0, 10);
   return { filename: `pitex-participants-${stamp}.csv`, csv: toCsv(rows), rowCount: count };
 }
