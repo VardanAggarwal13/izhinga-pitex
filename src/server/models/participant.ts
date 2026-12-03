@@ -19,6 +19,8 @@ const schema = new Schema(
       marketingAt: Date,
     },
     source: String,
+    /** Random id from this browser's long-lived cookie: one entry per phone (see auth/device.ts). */
+    deviceId: { type: String, index: true },
     /** The better-auth visitor user this participant signs in as. */
     authUserId: { type: String, index: true },
     /** Legacy: bcrypt hash from before better-auth. Migrated to better-auth the next time they sign in. */

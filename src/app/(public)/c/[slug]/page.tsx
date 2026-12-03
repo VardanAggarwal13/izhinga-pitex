@@ -6,12 +6,15 @@ import { ArrowRight, FileText, Gift, Info, ShieldCheck, Target, Zap, type Lucide
 import { connectDb } from "@/lib/db/connect";
 import { AppError } from "@/lib/http";
 import { getPublicCampaign } from "@/server/services/campaign";
-import { GradientLink, Notice, Shell } from "@/components/customer/ui";
+import { Notice, Shell } from "@/components/customer/ui";
+import { ResumeLink } from "@/components/customer/ResumeLink";
 import { ScanBeacon } from "@/components/customer/ScanBeacon";
 import { Star4, SuitcaseArt } from "@/components/customer/art";
 import { DesktopLanding } from "@/components/customer/DesktopLanding";
 
-export const dynamic = "force-dynamic";
+// Static, refreshed at most once a minute: the campaign status and links change rarely, and a page served from the CDN
+// opens far faster than one built on the server for every visitor. The QR source (?src=) is read in the browser.
+export const revalidate = 60;
 
 const PILLARS: { label: [string, string?]; Icon: LucideIcon }[] = [
   { label: ["Rewards"], Icon: Gift },
@@ -19,15 +22,8 @@ const PILLARS: { label: [string, string?]; Icon: LucideIcon }[] = [
   { label: ["Spin &", "Win"], Icon: Target },
 ];
 
-export default async function LandingPage({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<{ src?: string }>;
-}) {
+export default async function LandingPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { src } = await searchParams;
   await connectDb();
   const c = await getPublicCampaign(slug).catch((e) => {
     if (e instanceof AppError && e.status === 404) return null;
@@ -36,7 +32,7 @@ export default async function LandingPage({
   if (!c) notFound();
 
   const live = c.status === "live";
-  const registerHref = `${campaignBase(c.slug)}/register${src ? `?src=${encodeURIComponent(src)}` : ""}`;
+  const registerHref = `${campaignBase(c.slug)}/register`;
 
   return (
     <>
@@ -51,7 +47,7 @@ export default async function LandingPage({
       }
       subtitle={
         <>
-          Discover a Smarter Way to Plan, Book &amp; Explore Your Journeys.
+          From seamless bookings to real-time travel assistance and trusted local discoveries, experience a smarter, more confident way to travel.
           <span className="mt-1.5 block font-bold text-navy [@media(max-height:48.75em)]:hidden">One App. More Possibilities. Less Travel Stress.</span>
         </>
       }
@@ -78,7 +74,7 @@ export default async function LandingPage({
         </div>
       }
     >
-      <ScanBeacon slug={c.slug} source={src ?? "other"} />
+      <ScanBeacon slug={c.slug} />
 
       <ul className="glass mx-auto grid max-w-[23.75rem] grid-cols-3 lg:mx-0 divide-x divide-line py-4" aria-label="What to expect">
         {PILLARS.map(({ label, Icon }) => (
@@ -101,9 +97,9 @@ export default async function LandingPage({
 
       {live ? (
         <>
-          <GradientLink href={registerHref} className="mx-auto max-w-[23.75rem] lg:mx-0">
+          <ResumeLink href={registerHref} className="btn-cta mx-auto mt-5 block w-full max-w-[23.75rem] lg:mx-0">
             Get Started <ArrowRight size={20} aria-hidden="true" />
-          </GradientLink>
+          </ResumeLink>
           <p className="mt-3 text-center text-xs font-medium text-body lg:max-w-[23.75rem]">One spin per participant</p>
         </>
       ) : (
@@ -113,27 +109,27 @@ export default async function LandingPage({
       )}
 
       <nav aria-label="More about the campaign" className="mx-auto mt-6 grid max-w-[23.75rem] grid-cols-2 gap-2.5 lg:mx-0">
-        <Link href={`${campaignBase(c.slug)}/rewards`} prefetch={false} className="chip-link w-full justify-center !gap-1.5 !px-2.5 !text-[0.7813rem] min-[22.5rem]:!gap-2 min-[22.5rem]:!px-4 min-[22.5rem]:!text-[0.8125rem]">
+        <Link href={`${campaignBase(c.slug)}/rewards`} className="chip-link w-full justify-center !gap-1.5 !px-2.5 !text-[0.7813rem] min-[22.5rem]:!gap-2 min-[22.5rem]:!px-4 min-[22.5rem]:!text-[0.8125rem]">
           <Gift size={16} className="shrink-0 text-brand-pink" aria-hidden="true" /> View rewards
         </Link>
-        <Link href={`${campaignBase(c.slug)}/about`} prefetch={false} className="chip-link w-full justify-center !gap-1.5 !px-2.5 !text-[0.7813rem] min-[22.5rem]:!gap-2 min-[22.5rem]:!px-4 min-[22.5rem]:!text-[0.8125rem]">
+        <Link href={`${campaignBase(c.slug)}/about`} className="chip-link w-full justify-center !gap-1.5 !px-2.5 !text-[0.7813rem] min-[22.5rem]:!gap-2 min-[22.5rem]:!px-4 min-[22.5rem]:!text-[0.8125rem]">
           <Info size={16} className="shrink-0 text-brand-blue" aria-hidden="true" /> About iZhinga
         </Link>
-        {c.termsUrl ? (
+        {c.termsUrl && !c.termsUrl.startsWith("/") ? (
           <a className="chip-link w-full justify-center !gap-1.5 !px-2.5 !text-[0.7813rem] min-[22.5rem]:!gap-2 min-[22.5rem]:!px-4 min-[22.5rem]:!text-[0.8125rem]" href={c.termsUrl} target="_blank" rel="noopener noreferrer">
             <FileText size={16} className="shrink-0 text-brand-purple" aria-hidden="true" /> Campaign terms
           </a>
         ) : (
-          <Link href="/terms" prefetch={false} className="chip-link w-full justify-center !gap-1.5 !px-2.5 !text-[0.7813rem] min-[22.5rem]:!gap-2 min-[22.5rem]:!px-4 min-[22.5rem]:!text-[0.8125rem]">
+          <Link href="/terms" className="chip-link w-full justify-center !gap-1.5 !px-2.5 !text-[0.7813rem] min-[22.5rem]:!gap-2 min-[22.5rem]:!px-4 min-[22.5rem]:!text-[0.8125rem]">
             <FileText size={16} className="shrink-0 text-brand-purple" aria-hidden="true" /> Campaign terms
           </Link>
         )}
-        {c.privacyUrl ? (
+        {c.privacyUrl && !c.privacyUrl.startsWith("/") ? (
           <a className="chip-link w-full justify-center !gap-1.5 !px-2.5 !text-[0.7813rem] min-[22.5rem]:!gap-2 min-[22.5rem]:!px-4 min-[22.5rem]:!text-[0.8125rem]" href={c.privacyUrl} target="_blank" rel="noopener noreferrer">
             <ShieldCheck size={16} className="shrink-0 text-success" aria-hidden="true" /> Privacy policy
           </a>
         ) : (
-          <Link href="/privacy" prefetch={false} className="chip-link w-full justify-center !gap-1.5 !px-2.5 !text-[0.7813rem] min-[22.5rem]:!gap-2 min-[22.5rem]:!px-4 min-[22.5rem]:!text-[0.8125rem]">
+          <Link href="/privacy" className="chip-link w-full justify-center !gap-1.5 !px-2.5 !text-[0.7813rem] min-[22.5rem]:!gap-2 min-[22.5rem]:!px-4 min-[22.5rem]:!text-[0.8125rem]">
             <ShieldCheck size={16} className="shrink-0 text-success" aria-hidden="true" /> Privacy policy
           </Link>
         )}

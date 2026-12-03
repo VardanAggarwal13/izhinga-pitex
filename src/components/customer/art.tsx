@@ -13,8 +13,9 @@ export function SuitcaseArt() {
   return (
     <div className="hero-suitcase relative mx-auto lg:!w-[88%] lg:!max-w-[27.5rem]" aria-hidden="true">
       <Image src="/brand/ref/hero-suitcase.webp" alt="" width={900} height={1040} priority className="h-auto w-full drop-shadow-[0_16px_18px_rgba(60,50,170,.22)]" />
-      <div className="absolute grid place-items-center" style={{ left: "25.44%", top: "37.5%", width: "38.67%", height: "32.5%" }}>
-        <Image src={LOGO_MARK} alt="" width={153} height={182} className="h-[66%] w-auto object-contain" />
+      {/* The badge on the picture spans 25.8%-64.0% across and 37.5%-69.7% down; the logo is pinned to its exact centre. */}
+      <div className="absolute" style={{ left: "25.78%", top: "37.5%", width: "38.22%", height: "32.2%" }}>
+        <Image src={LOGO_MARK} alt="" width={153} height={182} className="absolute left-1/2 top-1/2 h-[66%] w-auto max-w-none -translate-x-1/2 -translate-y-1/2 object-contain" />
       </div>
     </div>
   );
@@ -144,36 +145,14 @@ const REWARD_IMG: Record<string, { src: string; w: number; h: number }> = {
   COUPON: { src: "/brand/ref/r-coupon.webp", w: 360, h: 289 },
   GIFT: { src: "/brand/ref/r-gift.webp", w: 360, h: 360 },
   LUCKY: { src: "/brand/ref/r-lucky.webp", w: 360, h: 223 },
-  RETRY: { src: "/brand/ref/r-retry.webp", w: 360, h: 390 },
 };
 
-/** Reward pictures: sized by height so every reward sits on the same baseline. */
-/** Four-leaf clover for the "Oops! Better luck next time" result. */
-export function CloverArt({ size = 56 }: { size?: number }) {
-  return (
-    <svg viewBox="0 0 64 64" style={{ height: `${size / 16}rem`, width: `${size / 16}rem` }} aria-hidden="true" className="drop-shadow-[0_4px_6px_rgba(18,161,95,.35)]">
-      <defs>
-        <linearGradient id="clv" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#4BD68F" />
-          <stop offset="1" stopColor="#0E9455" />
-        </linearGradient>
-      </defs>
-      <g fill="url(#clv)">
-        <path d="M32 31C23 31 14 26 14 17.5 14 10 23 8 28 13c2.5 2.5 4 6 4 18Z" />
-        <path d="M33 31c0-12 1.500-15.500 4-18 5-5 14-3 14 4.500C51 26 42 31 33 31Z" />
-        <path d="M32 33c9 0 18 5 18 13.500C50 54 41 56 36 51c-2.500-2.500-4-6-4-18Z" />
-        <path d="M31 33c0 12-1.500 15.500-4 18-5 5-14 3-14-4.500C13 38 22 33 31 33Z" />
-      </g>
-      <path d="M32 32c1 8 4 14 9 20" stroke="#0A6E3F" strokeWidth="3" strokeLinecap="round" fill="none" />
-      <path d="M32 31c-5-6-9-6-9-6M32 31c5-6 9-6 9-6" stroke="#fff" strokeOpacity=".45" strokeWidth="1.600" strokeLinecap="round" fill="none" />
-    </svg>
-  );
-}
 
+/** Reward pictures: sized by height so every reward sits on the same baseline. The "Oops" result is an emoji, not a picture. */
 export function RewardArt({ kind, size = 56 }: { kind: "MILES" | "COUPON" | "GIFT" | "LUCKY" | "RETRY"; size?: number }) {
-  if (kind === "RETRY") return <CloverArt size={size} />;
+  if (kind === "RETRY") return <span aria-hidden="true" className="block select-none leading-none" style={{ fontSize: `${(size * 0.8) / 16}rem` }}>😔</span>;
   const r = REWARD_IMG[kind];
-  return <Image src={r.src} alt="" width={r.w} height={r.h} style={{ height: `${size / 16}rem`, width: "auto", maxWidth: `${(size * 1.5) / 16}rem` }} className="object-contain mix-blend-multiply" aria-hidden="true" />;
+  return <Image src={r.src} alt="" width={r.w} height={r.h} style={{ height: `${size / 16}rem`, width: "auto", maxWidth: `${(size * 1.5) / 16}rem` }} className="object-contain mix-blend-multiply" loading="eager" aria-hidden="true" />;
 }
 
 /** Brand marks for the four activities. lucide has no brand icons, so they are drawn here. */

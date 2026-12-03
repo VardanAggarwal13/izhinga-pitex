@@ -82,15 +82,13 @@ export function Shell({
 }) {
   const inPanel = panel ?? (!hero && !wide);
   return (
-    <div className="page-bg page-calm relative min-h-dvh overflow-hidden">
+    <div className="page-bg page-calm relative min-h-dvh overflow-clip">
       <div className="lg:hidden [@media(max-height:42em)]:hidden">
         <Skyline />
       </div>
       <DesktopWaves className="opacity-40" />
       <div className="device relative z-10 mx-auto w-full max-w-[27.5rem] px-5 pt-[clamp(0.5rem,2svh,1rem)] md:max-w-[38.75rem] md:pt-6 lg:max-w-[112rem]">
-        <div className="hidden lg:block">
-          <DesktopHeader base={base} active={active} />
-        </div>
+        <DesktopHeader base={base} active={active} />
         <header className="flex justify-center lg:hidden">
           <Wordmark suffix="PITEX" />
         </header>
@@ -99,7 +97,7 @@ export function Shell({
         <div className={`lg:mx-auto lg:mt-5 ${hero ? "lg:grid lg:max-w-[75rem] lg:grid-cols-2 lg:items-center lg:gap-x-14" : wide ? "lg:max-w-[80rem]" : "lg:max-w-[36rem]"}`}>
         <div className={`mt-[clamp(0.5rem,2.4svh,1.25rem)] text-center ${hero ? "lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left" : ""}`}>
           {title ? <h1 className="t-h1 text-balance text-navy">{title}</h1> : null}
-          {subtitle ? <p className={`mx-auto mt-1.5 max-w-[32ch] lg:text-base text-[0.9rem] ${hero ? "lg:mx-0 lg:max-w-[40ch]" : "lg:max-w-[48ch]"} font-medium leading-[1.55] text-body`}>{subtitle}</p> : null}
+          {subtitle ? <p className={`mx-auto mt-1.5 max-w-[34ch] text-pretty lg:text-base text-[0.9rem] ${hero ? "lg:mx-0 lg:max-w-[46ch]" : "lg:max-w-[48ch]"} font-medium leading-[1.55] text-body`}>{subtitle}</p> : null}
         </div>
         {hero ? <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">{hero}</div> : null}
         <main className={`mt-[clamp(0.75rem,2.4svh,1.5rem)] ${bottomSpace ? "pb-32" : "pb-4"} ${hero ? "lg:col-start-1 lg:row-start-2 lg:self-start" : ""} ${inPanel ? "lg:rounded-3xl lg:border lg:border-line lg:bg-white lg:px-8 lg:py-7 lg:shadow-[0_12px_36px_rgba(15,23,42,0.045)]" : ""}`}>{children}</main>

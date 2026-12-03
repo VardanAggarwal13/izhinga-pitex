@@ -41,7 +41,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </Panel>
       <Panel title="Integrations" className="mt-4">
         <ul className="text-sm">
-          <li className="flex items-center justify-between border-b border-[#edf1f6] py-2.5">iZhinga Miles <Badge tone="warn">Not connected</Badge></li>
+          <li className="flex items-center justify-between border-b border-[#edf1f6] py-2.5">iZ Coins (₹100) service <Badge tone="warn">Not connected</Badge></li>
           <li className="flex items-center justify-between py-2.5">300 iZ Coins coupon service <Badge tone="warn">Not connected</Badge></li>
         </ul>
         <p className="mt-2 text-xs text-slate-500">Integrations are configured with environment variables by a developer (see the README).</p>

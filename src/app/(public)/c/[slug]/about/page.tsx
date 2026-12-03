@@ -1,4 +1,5 @@
 import { campaignHome } from "@/lib/client/paths";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Calendar, MapPin, Navigation, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
 import { Shell } from "@/components/customer/ui";
@@ -31,12 +32,12 @@ const BODY = "text-[0.9375rem] font-medium leading-[1.65] text-body";
 /** One stop on the route: a round marker on the dashed line, the feature name, then its content. */
 function Stop({ Icon, name, tone, children }: { Icon: LucideIcon; name: string; tone: string; children: React.ReactNode }) {
   return (
-    <li className="relative pb-9 pl-[3.5rem] last:pb-0">
+    <li className="relative pb-6 pl-[3.25rem] last:pb-0">
       <span className={`absolute left-0 top-0 grid size-10 place-items-center rounded-full text-white shadow-[0_6px_14px_-4px_rgba(76,56,180,0.45)] ring-4 ring-surface ${tone}`}>
         <Icon size={18} aria-hidden="true" />
       </span>
       <p className="text-sm font-bold text-brand-blue">{name}</p>
-      <div className="mt-1.5">{children}</div>
+      <div className="mt-1.5 rounded-3xl bg-white/90 p-4 shadow-[0_16px_28px_-20px_rgba(76,56,180,0.45),0_0_0_1px_rgba(150,160,225,0.22)]">{children}</div>
     </li>
   );
 }
@@ -50,20 +51,22 @@ export default async function AboutPage({ params }: { params: Promise<{ slug: st
       {/* Phones and tablets: one column */}
       <div className="lg:hidden">
       <div>
-        {/* Meet iZhinga: stays in view on large screens while the route scrolls */}
-        <section aria-labelledby="meet-title" className="lg:sticky lg:top-8 lg:self-start">
-          <h1 id="meet-title" className="t-display text-balance text-navy">
+        {/* Meet iZhinga */}
+        <section aria-labelledby="meet-title" className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-navy via-[#34258f] to-brand-purple p-5 text-white shadow-[0_24px_44px_-22px_rgba(59,43,168,0.85)]">
+          <Image src="/brand/ref/pitex-plane-v2.webp" alt="" width={700} height={341} priority className="pointer-events-none absolute -right-3 -top-1 w-[46%] opacity-95" />
+          <p className="relative text-sm font-bold text-white/70">About iZhinga</p>
+          <h1 id="meet-title" className="t-display relative mt-2 max-w-[15ch] text-balance text-white">
             A better travel experience begins with the right companion.
           </h1>
-          <p className={`${BODY} mt-3 max-w-[40ch]`}>
+          <p className="relative mt-3 text-[0.9375rem] font-medium leading-[1.65] text-white/80">
             iZhinga brings travel intelligence, trusted local knowledge, bookings and on-ground guidance together, so you can make more of every journey.
           </p>
-          <div className="mt-5 flex flex-col gap-2.5 sm:flex-row lg:flex-col">
+          <div className="relative mt-5 flex flex-col gap-2.5 sm:flex-row">
             <a
               href={APP_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-blue via-brand-purple to-brand-pink px-5 py-3 text-sm font-bold text-white shadow-[0_10px_20px_-10px_rgba(123,77,255,0.7)]"
+              className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-pink to-brand-purple px-5 py-3 text-sm font-bold text-white shadow-[0_0_0_3px_rgba(255,255,255,0.3),0_12px_22px_-10px_rgba(240,39,143,0.9)]"
             >
               Get the App <ArrowRight size={16} strokeWidth={2.4} aria-hidden="true" />
               <span className="sr-only"> (opens in a new tab)</span>
@@ -72,15 +75,15 @@ export default async function AboutPage({ params }: { params: Promise<{ slug: st
               href={SITE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-line bg-white/90 px-5 py-3 text-sm font-semibold text-navy"
+              className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-white/35 bg-white/10 px-5 py-3 text-sm font-semibold text-white"
             >
               Explore iZhinga
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
           </div>
-          <ul className="mt-5 flex flex-wrap gap-2">
+          <ul className="relative mt-4 flex flex-wrap gap-2">
             {PILLS.map(({ label, Icon, tone }) => (
-              <li key={label} className="inline-flex items-center gap-1.5 rounded-full border border-line bg-white/80 py-1 pl-1 pr-3 text-xs font-semibold text-body">
+              <li key={label} className="inline-flex items-center gap-1.5 rounded-full bg-white/95 py-1 pl-1 pr-3 text-xs font-semibold text-navy">
                 <span className={`grid size-6 place-items-center rounded-full ${tone}`}>
                   <Icon size={13} aria-hidden="true" />
                 </span>

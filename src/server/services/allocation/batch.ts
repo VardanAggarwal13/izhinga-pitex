@@ -3,13 +3,16 @@ import type { Outcome } from "@/server/models/outcomes";
 
 export const BATCH_SIZE = 20;
 
-/** Spec §5: one batch of 20 first-spin outcomes. */
+/**
+ * One batch of 20 first-spin outcomes: 15% 100 iZ Coins, 15% "better luck next time", 25% Gift From iZhinga
+ * (gift), 25% 300 iZ Coins (coupon), 20% Lucky Draw. Keep in step with the weights in the reward config.
+ */
 export const BATCH_COMPOSITION: Record<Outcome, number> = {
-  MILES: 4,
+  MILES: 3,
   RETRY: 3,
-  GIFT: 6,
-  COUPON: 6,
-  LUCKY: 1,
+  GIFT: 5,
+  COUPON: 5,
+  LUCKY: 4,
 };
 
 /**

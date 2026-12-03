@@ -37,6 +37,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // A second build folder lets a production copy be built and tested beside the dev server (see scripts/loadtest).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+  // The test build shares tsconfig with the dev server, whose stale type files are not real errors (tsc is run separately).
+  typescript: { ignoreBuildErrors: Boolean(process.env.NEXT_DIST_DIR) },
   poweredByHeader: false,
   // The main campaign lives at clean addresses ("/", "/register", "/spin" ...): they are served from the /c/<slug>
   // pages without changing the address bar, and the old /c/<slug>/... addresses redirect to them.
@@ -56,7 +60,7 @@ const nextConfig: NextConfig = {
     return [
       // The team signs in at /admin only: the older addresses lead there.
       { source: "/staff/login", destination: "/admin", permanent: false },
-      { source: "/staff", destination: "/admin/check-in", permanent: false },
+      { source: "/staff", destination: "/admin", permanent: false },
       { source: "/staff/claims", destination: "/admin/claims", permanent: false },
       { source: "/admin/dashboard", destination: "/admin", permanent: false },
       { source: `/c/${DEFAULT_SLUG}`, destination: "/", permanent: false },

@@ -21,9 +21,17 @@ export const VISITOR_SESSION_SECONDS = 12 * 60 * 60;
 
 const cost = () => Number(process.env.BCRYPT_COST) || (process.env.NODE_ENV === "production" ? 12 : 10);
 
-/** bcrypt, so passwords hashed by the previous system keep working. */
-const password = {
+/**
+ * bcrypt. Admins type a real password, so they get the full cost. Visitors never have a password they know: their
+ * account password is a random 48-character value made by the server, so the cheapest cost is as safe as any and keeps
+ * registration fast (a full-cost hash takes tens of milliseconds of CPU per visitor, which adds up at an event).
+ */
+const adminPassword = {
   hash: (p: string) => bcrypt.hash(p, cost()),
+  verify: ({ hash, password: p }: { hash: string; password: string }) => bcrypt.compare(p, hash),
+};
+const visitorPassword = {
+  hash: (p: string) => bcrypt.hash(p, 4),
   verify: ({ hash, password: p }: { hash: string; password: string }) => bcrypt.compare(p, hash),
 };
 
@@ -112,7 +120,7 @@ function build(db: Awaited<ReturnType<typeof database>>, kind: "admin" | "visito
       minPasswordLength: 8,
       maxPasswordLength: admin ? 200 : 72,
       autoSignIn: !admin,
-      password,
+      password: admin ? adminPassword : visitorPassword,
     },
     // Rate limits are kept in the database so they hold across serverless instances.
     rateLimit: {

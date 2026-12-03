@@ -4,8 +4,7 @@ import { campaignHome, campaignBase } from "@/lib/client/paths";
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import QRCode from "qrcode";
-import { Clock, Headset, PartyPopper, ScanLine, Ticket } from "lucide-react";
+import { Clock, Headset, PartyPopper, Ticket } from "lucide-react";
 import { api, apiShared, ApiError, formatIst, peekShared } from "@/lib/client/api";
 import type { ParticipantState } from "@/server/services/participant";
 import type { PublicCampaign } from "@/server/services/campaign";
@@ -15,7 +14,6 @@ import { Card, GhostButton, GradientButton, Notice, Shell, SkeletonCards } from 
 import { GiftArt, RewardArt, Sparkles } from "@/components/customer/art";
 import { Confetti } from "@/components/customer/Confetti";
 import { REWARD_COPY } from "@/components/customer/rewardCopy";
-import { BRAND } from "@/lib/brand";
 
 type Reward = { id: string; type: string; status: string; displayCode: string; expiresAt: string | null; claimedAt: string | null; token?: string };
 
@@ -31,9 +29,7 @@ export default function RewardPage() {
     const id = cachedMe?.rewards[0]?.id;
     return id ? peekShared<Reward>(`/api/rewards/${id}`, 10_000) : null;
   });
-  const [qr, setQr] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [showQr, setShowQr] = useState(false);
 
   const loadReward = useCallback(async (id: string, useCache = false) => {
     const r = useCache ? await apiShared<Reward>(`/api/rewards/${id}`, 6000) : await api<Reward>(`/api/rewards/${id}`);
@@ -66,10 +62,6 @@ export default function RewardPage() {
     return () => clearTimeout(t);
   }, [slug, loadAll]);
 
-  useEffect(() => {
-    if (reward?.token) QRCode.toDataURL(reward.token, { margin: 1, width: 240, color: { dark: BRAND.navy, light: "#ffffff" } }).then(setQr).catch(() => undefined);
-  }, [reward?.token]);
-
   // Keep the claim status fresh while the participant waits at the stall.
   usePolling(() => (reward ? loadReward(reward.id) : undefined), 12000, reward?.status === "pending");
 
@@ -96,13 +88,12 @@ export default function RewardPage() {
   const isRetry = spin.outcome === "RETRY";
   const terms = campaign?.prizeTerms?.[spin.outcome];
 
-  const claimable = !isRetry && Boolean(reward) && reward?.status === "pending";
 
   return (
     <Shell
       step={{ done: 2, current: 3 }}
-      title={isRetry ? "Oops!" : <span className="inline-flex items-center justify-center gap-3 text-[clamp(1.9rem,9vw,2.4rem)] font-extrabold tracking-[-0.03em] lg:text-[clamp(2.6rem,3.6vw,3.4rem)]"><PartyPopper aria-hidden="true" className="size-[1em] shrink-0 text-brand-pink" strokeWidth={1.8} />Congratulations!</span>}
-      subtitle={isRetry ? "Better luck next time. Thanks for playing with iZhinga." : "Your spin was successful. Here’s your reward!"}
+      title={isRetry ? <span role="img" aria-label="Better luck next time" className="text-[clamp(3rem,16vw,4rem)] leading-none lg:text-[4.5rem]">😔</span> : <span className="inline-flex items-center justify-center gap-3 text-[clamp(1.9rem,9vw,2.4rem)] font-extrabold tracking-[-0.03em] lg:text-[clamp(2.6rem,3.6vw,3.4rem)]"><PartyPopper aria-hidden="true" className="size-[1em] shrink-0 text-brand-pink" strokeWidth={1.8} />Congratulations!</span>}
+      subtitle={isRetry ? undefined : "Your spin was successful. Here’s your reward!"}
       hero={
         isRetry ? null : (
           <div className="relative mt-3 lg:mt-0">
@@ -124,11 +115,12 @@ export default function RewardPage() {
             {isRetry ? "Your result" : "You Won"}
           </span>
           <div className="flex items-center gap-4 rounded-[1.75rem] bg-gradient-to-br from-white via-white to-pink-tint px-4 pb-5 pt-8 shadow-[0_0_0_1.5px_rgba(253,41,186,0.35),0_22px_40px_-26px_rgba(253,41,186,0.55)] sm:gap-7 sm:px-8">
-            <span className="grid size-[5.25rem] shrink-0 place-items-center rounded-2xl bg-white shadow-[0_8px_16px_-12px_rgba(76,56,180,0.5)] sm:size-[6.5rem]">
-              <RewardArt kind={spin.outcome as "MILES" | "COUPON" | "GIFT" | "LUCKY" | "RETRY"} size={96} />
+            <span className="grid size-[5.25rem] shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-[0_8px_16px_-12px_rgba(76,56,180,0.5)] sm:size-[7rem]">
+              <span className="grid place-items-center sm:hidden"><RewardArt kind={spin.outcome as "MILES" | "COUPON" | "GIFT" | "LUCKY" | "RETRY"} size={52} /></span>
+              <span className="hidden place-items-center sm:grid"><RewardArt kind={spin.outcome as "MILES" | "COUPON" | "GIFT" | "LUCKY" | "RETRY"} size={72} /></span>
             </span>
             <span aria-hidden="true" className="hidden h-[4.5rem] w-px shrink-0 bg-line sm:block" />
-            <h2 className="t-h1 min-w-0">
+            <h2 className="t-h1 min-w-0 flex-1 break-words">
               {(() => {
                 const c = REWARD_COPY.find((x) => x.key === spin.outcome);
                 if (!c) return <span className="text-navy">{labelOf(spin.outcome)}</span>;
@@ -145,7 +137,7 @@ export default function RewardPage() {
 
         {isRetry ? (
           <div className="mt-4">
-            <Notice>{me.campaign.bonusEnabled ? "A bonus spin may be available. Ask the stall team." : "There's no claim for this result. Thank you for playing with iZhinga!"}</Notice>
+            <Notice>{me.campaign.bonusEnabled ? "A bonus spin may be available. Ask the stall team." : "Thank you for playing with iZhinga!"}</Notice>
           </div>
         ) : (
           <p className="mx-auto mt-4 max-w-[32ch] text-balance text-center text-[1rem] font-medium leading-[1.5] text-navy">Show this screen to the stall team to claim your reward.</p>
@@ -153,15 +145,15 @@ export default function RewardPage() {
 
         {reward && !isRetry ? (
           <>
-            <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-2xl bg-white/70 p-3.5 shadow-[0_0_0_1px_rgba(226,232,240,0.95)] sm:gap-4 sm:p-4">
+            <div className="mt-3 grid grid-cols-1 items-center gap-3 min-[400px]:grid-cols-[1fr_auto_1fr] rounded-2xl bg-white/70 p-3.5 shadow-[0_0_0_1px_rgba(226,232,240,0.95)] sm:gap-4 sm:p-4">
               <div className="flex items-center gap-3">
                 <Ticket className="size-6 shrink-0 text-brand-purple sm:size-[1.9rem]" strokeWidth={1.7} aria-hidden="true" />
                 <div>
                   <p className="text-[0.8125rem] text-body">Claim code</p>
-                  <p className="font-mono text-[1rem] font-extrabold tracking-[0.02em] text-navy sm:text-[1.1875rem]">{reward.displayCode}</p>
+                  <p className="whitespace-nowrap font-mono text-[1rem] font-extrabold tracking-[0.02em] text-navy sm:text-[1.1875rem]">{reward.displayCode}</p>
                 </div>
               </div>
-              <span aria-hidden="true" className="h-10 w-px bg-line" />
+              <span aria-hidden="true" className="hidden h-10 w-px bg-line min-[400px]:block" />
               <div className="flex items-center gap-3">
                 <Clock className="size-6 shrink-0 text-brand-purple sm:size-[1.9rem]" strokeWidth={1.7} aria-hidden="true" />
                 <div>
@@ -172,10 +164,6 @@ export default function RewardPage() {
                 </div>
               </div>
             </div>
-            {qr && showQr ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={qr} alt="Your reward QR code" width={200} height={200} className="mx-auto mt-4 rounded-2xl bg-white p-2 shadow-[0_0_0_1px_rgba(120,130,220,.3),0_12px_24px_-12px_rgba(60,70,180,.35)]" />
-            ) : null}
             {terms ? <p className="mx-auto mt-3 max-w-[44ch] text-center text-xs leading-relaxed text-body">{terms}</p> : null}
           </>
         ) : null}
@@ -187,11 +175,6 @@ export default function RewardPage() {
               Reload reward ticket
             </GhostButton>
           </div>
-        ) : null}
-        {claimable ? (
-          <GradientButton onClick={() => setShowQr((v) => !v)} aria-expanded={showQr}>
-            <ScanLine size={20} aria-hidden="true" /> {showQr ? "Hide QR code" : "Claim at Stall"}
-          </GradientButton>
         ) : null}
         <GhostButton onClick={() => router.push(campaignHome(slug))}>Done</GhostButton>
         <p className="mt-4 flex items-center justify-center gap-2 text-center text-[0.875rem] text-body">

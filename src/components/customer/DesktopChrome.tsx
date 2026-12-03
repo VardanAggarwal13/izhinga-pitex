@@ -33,14 +33,14 @@ export function DesktopHeader({ base = "", active, onLanding = false }: { base?:
         {label}
       </a>
     ) : (
-      <Link href={href} prefetch={false} className={cls} {...current}>
+      <Link href={href} className={cls} {...current}>
         {label}
       </Link>
     );
   };
 
   return (
-    <header className="flex h-[4.27rem] items-center justify-between gap-6 rounded-full border border-line bg-white px-6 shadow-[0_4px_18px_rgba(15,23,42,0.04)]">
+    <header className="sticky top-3 z-40 hidden h-[4.27rem] items-center justify-between gap-6 rounded-full border border-line bg-white/95 px-6 shadow-[0_8px_26px_-10px_rgba(15,23,42,0.22)] backdrop-blur lg:flex">
       <Link href={base || "/"} aria-label="iZhinga PITEX home">
         <Wordmark suffix="PITEX" />
       </Link>
@@ -51,7 +51,7 @@ export function DesktopHeader({ base = "", active, onLanding = false }: { base?:
             How It Works
           </a>
         ) : (
-          <Link href={`${base}/#how-it-works`} prefetch={false} className={linkClass}>
+          <Link href={`${base}/#how-it-works`} className={linkClass}>
             How It Works
           </Link>
         )}

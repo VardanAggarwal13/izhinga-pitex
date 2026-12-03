@@ -37,7 +37,7 @@ export async function createCampaign(input: { slug: string; title: string }, act
   if (!parsed.success) throw invalid(parsed.error);
   if (await Campaign.exists({ slug: parsed.data.slug })) throw new AppError("SLUG_TAKEN", "That campaign URL is already used.", 409);
   const c = await Campaign.create({ ...parsed.data, status: "draft" });
-  await RewardConfig.create({ campaignId: c._id, version: 1, weights: { MILES: 20, RETRY: 15, GIFT: 30, COUPON: 30, LUCKY: 5 } });
+  await RewardConfig.create({ campaignId: c._id, version: 1, weights: { MILES: 15, RETRY: 15, GIFT: 25, COUPON: 25, LUCKY: 20 } });
   await audit({ actor, action: "campaign.create", entity: "campaign", entityId: String(c._id), diff: { slug: parsed.data.slug } });
   return { id: String(c._id) };
 }

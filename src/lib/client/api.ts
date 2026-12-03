@@ -1,4 +1,5 @@
 import { DEFAULT_SLUG } from "./paths";
+import { forgetStep, rememberStep } from "./resume";
 
 /** The campaign slug from /c/<slug>/..., so the server can reject a session from another campaign. */
 function campaignHeader(): Record<string, string> {
@@ -37,6 +38,11 @@ export async function api<T>(path: string, init: { method?: string; json?: unkno
     throw new ApiError("OFFLINE", "You appear to be offline. Check your connection and try again.", 0);
   }
   const payload = await res.json().catch(() => null);
+  // Keep the "where to resume" note in step with what the server says about this visitor.
+  if (path.startsWith("/api/me")) {
+    if (res.status === 401 || (res.ok && payload?.data === null)) forgetStep();
+    else if (res.ok && payload?.data?.participant) rememberStep(payload.data);
+  } else if (res.ok && payload?.data?.state?.participant) rememberStep(payload.data.state);
   if (!res.ok || payload?.error) {
     throw new ApiError(payload?.error?.code ?? "ERROR", payload?.error?.message ?? "Something went wrong. Please try again.", res.status);
   }

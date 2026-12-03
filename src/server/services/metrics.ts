@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { cached } from "@/lib/ttl-cache";
 import { Campaign, Claim, Coupon, EventLog, Inventory, Outbox, Participant, RewardConfig, Spin, OUTCOMES, type Outcome } from "@/server/models";
 import { BATCH_COMPOSITION, BATCH_SIZE, compositionFromWeights } from "@/server/services/allocation/batch";
 
@@ -54,7 +55,7 @@ export async function resolveFilters(f: OverviewFilter) {
 }
 
 /** Dashboard metrics (Spec §8). Date filters are IST day boundaries already converted to UTC. */
-export async function getOverview(f: OverviewFilter): Promise<OverviewDTO> {
+async function computeOverview(f: OverviewFilter): Promise<OverviewDTO> {
   const { campaignId, r, pf, spinMatch, claimMatch } = await resolveFilters(f);
   const scanMatch = { campaignId, type: "scan", ...(f.source ? { source: f.source } : {}), ...(r ? { createdAt: r } : {}) };
 
@@ -158,4 +159,9 @@ export async function getOverview(f: OverviewFilter): Promise<OverviewDTO> {
     miles: { credited: count(milesGroups, "done"), failed: count(milesGroups, "failed"), pending: count(milesGroups, "pending") },
     daily: [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, v]) => ({ date, ...v })),
   };
+}
+
+/** The overview numbers, kept for a few seconds per filter set so auto-refresh and several open dashboards share one set of aggregations. */
+export function getOverview(f: OverviewFilter) {
+  return cached(`overview:${JSON.stringify([f.campaignId, f.from?.getTime(), f.to?.getTime(), f.source, f.staffId])}`, 10_000, () => computeOverview(f));
 }

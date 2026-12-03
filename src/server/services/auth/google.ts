@@ -4,6 +4,7 @@ import { emailHash, encryptText } from "@/lib/crypto/phone";
 import { normalizeEmail } from "@/lib/validation/email";
 import { Campaign, EventLog, Participant } from "@/server/models";
 import { getVisitorAuth } from "@/lib/auth/better-auth";
+import { assertDeviceUnderLimit, deviceEntries } from "./device";
 import type { AuthResult } from "./register";
 
 const GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
@@ -65,12 +66,17 @@ export async function signInWithGoogle(
   ]);
   if (!campaign) throw new AppError("CAMPAIGN_NOT_LIVE", "This campaign isn't open right now.", 409);
 
-  const scan = input.anonymousSession
-    ? await EventLog.findOne({ campaignId: campaign._id, anonymousSession: input.anonymousSession })
-        .select("source")
-        .sort({ createdAt: -1 })
-        .lean<{ source?: string } | null>()
-    : null;
+  // Independent reads, run together: the QR source, whether this person is already registered, and how many entries this phone has made.
+  const hash = emailHash(profile.email);
+  const [scan, registered, entries] = await Promise.all([
+    input.anonymousSession
+      ? EventLog.findOne({ campaignId: campaign._id, anonymousSession: input.anonymousSession }).select("source").sort({ createdAt: -1 }).lean<{ source?: string } | null>()
+      : Promise.resolve(null),
+    Participant.exists({ campaignId: campaign._id, emailHash: hash }),
+    deviceEntries(campaign._id, input.anonymousSession),
+  ]);
+  // A new entry from a phone that has already entered is refused; someone already registered may always sign back in.
+  if (!registered) assertDeviceUnderLimit(entries);
 
   // better-auth checks the Google token again and creates the user and the session cookie (see mapProfileToUser in better-auth.ts).
   const signed = await (await getVisitorAuth()).api.signInSocial({
@@ -81,10 +87,11 @@ export async function signInWithGoogle(
   const authUserId = (signed.response as { user?: { id: string } }).user?.id;
   if (!authUserId) throw new AppError("INVALID_GOOGLE_TOKEN", "We couldn't verify your Google sign-in. Please try again.", 401);
 
-  const hash = emailHash(profile.email);
   const participant = await Participant.findOneAndUpdate(
     { campaignId: campaign._id, emailHash: hash },
     {
+      // Link (or re-link) the campaign record to the signed-in user in the same write, so there is no second round trip.
+      $set: { authUserId },
       $setOnInsert: {
         name: profile.name,
         authMethod: "google",
@@ -92,6 +99,7 @@ export async function signInWithGoogle(
         encryptedEmail: encryptText(profile.email),
         identityVerified: true,
         registeredAt: now,
+        ...(input.anonymousSession ? { deviceId: input.anonymousSession } : {}),
         ...(scan?.source ? { source: scan.source } : {}),
         consent: {
           termsVersion: campaign.termsVersion,
@@ -105,7 +113,5 @@ export async function signInWithGoogle(
   )
     .select("_id")
     .lean<{ _id: unknown } | null>();
-  // Link (or re-link) the campaign record to the signed-in user.
-  await Participant.updateOne({ _id: participant!._id }, { $set: { authUserId } });
   return { participantId: String(participant!._id), cookies: signed.headers };
 }

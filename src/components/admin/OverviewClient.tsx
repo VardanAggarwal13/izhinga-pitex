@@ -233,7 +233,7 @@ export function OverviewClient({
             Coupons issued <b>{data.coupons.issued}</b> · redeemed <b>{data.coupons.redeemed}</b> · pending <b>{data.coupons.pending}</b> · failed <b>{data.coupons.failed}</b>
           </p>
           <p className="mt-2 text-sm">
-            Miles credited <b>{data.miles.credited}</b> · pending <b>{data.miles.pending}</b> · failed <b>{data.miles.failed}</b>
+            iZ Coins (₹100) credited <b>{data.miles.credited}</b> · pending <b>{data.miles.pending}</b> · failed <b>{data.miles.failed}</b>
           </p>
         </Panel>
       </div>

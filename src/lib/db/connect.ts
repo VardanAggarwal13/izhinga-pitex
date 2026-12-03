@@ -12,8 +12,11 @@ export async function connectDb(): Promise<typeof mongoose> {
     bufferCommands: false,
     serverSelectionTimeoutMS: 5000,
     socketTimeoutMS: 20000,
-    maxPoolSize: 20,
-    minPoolSize: 2,
+    // Serverless: many short-lived instances share one small free-tier database (500 connections), so each keeps a
+    // modest pool and lets idle connections go instead of holding them open.
+    maxPoolSize: 10,
+    minPoolSize: 0,
+    maxIdleTimeMS: 60_000,
   });
   try {
     cache.conn = await cache.promise;

@@ -29,7 +29,7 @@ async function main() {
     await RewardConfig.create({
       campaignId: campaign._id,
       version: 1,
-      weights: { MILES: 20, RETRY: 15, GIFT: 30, COUPON: 30, LUCKY: 5 },
+      weights: { MILES: 15, RETRY: 15, GIFT: 25, COUPON: 25, LUCKY: 20 },
       prizeTerms: {},
     });
     await Inventory.create({ campaignId: campaign._id, sku: "GIFT-1", outcome: "GIFT", label: "iZhinga gift (stock pending)", available: 0 });

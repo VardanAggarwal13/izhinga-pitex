@@ -4,7 +4,7 @@ import { campaignBase } from "@/lib/client/paths";
 
 import { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Layers, RefreshCw, Store, Ticket } from "lucide-react";
+import { Layers, RefreshCw, Sparkles as SparkleIcon, Ticket } from "lucide-react";
 import { api, apiShared, ApiError, forgetShared, peekShared } from "@/lib/client/api";
 import type { ParticipantState } from "@/server/services/participant";
 import { REWARD_LABELS } from "@/server/services/campaign-labels";
@@ -31,7 +31,7 @@ function idempotencyKey(participantId: string): string {
 export default function SpinPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
-  const [me, setMe] = useState<ParticipantState | null>(() => peekShared<ParticipantState>("/api/me", 10_000));
+  const [me, setMe] = useState<ParticipantState | null>(() => peekShared<ParticipantState>("/api/me", 5 * 60_000));
   const [outcome, setOutcome] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; retry: boolean } | null>(null);
@@ -100,7 +100,7 @@ export default function SpinPage() {
           <div className="hero-glow" aria-hidden="true" style={{ opacity: 0.55 }} />
           <Sparkles />
           <div className="relative">
-            <Wheel outcome={outcome} onDone={() => router.push(`${campaignBase(slug)}/reward`)} large onSpin={spin} spinDisabled={busy || !me} />
+            <Wheel outcome={outcome} spinRequested={busy} onDone={() => router.push(`${campaignBase(slug)}/reward`)} large onSpin={spin} spinDisabled={busy || !me} />
           </div>
         </div>
       }
@@ -112,13 +112,13 @@ export default function SpinPage() {
         </span>
       </button>
       <p className="mt-4 text-center text-xs leading-relaxed text-body">
-        Each participant receives one spin, with one reward assigned per participation. Rewards are subject to campaign allocation and availability.
+        Your reward is assigned by the system when you spin and cannot be changed. Rewards are subject to campaign allocation and availability.
       </p>
       <ul className="mt-5 grid grid-cols-3 gap-2 sm:gap-2.5" aria-label="How it works">
         {[
-          { Icon: Ticket, text: "1 spin only" },
-          { Icon: Layers, text: "Rewards allocated automatically" },
-          { Icon: Store, text: "Claim at stall" },
+          { Icon: Ticket, text: "1 spin per participant" },
+          { Icon: Layers, text: "Rewards credited to iZhinga application account" },
+          { Icon: SparkleIcon, text: "Instant result" },
         ].map(({ Icon, text }) => (
           <li key={text} className="flex min-h-[3.2rem] flex-col items-center justify-center gap-1 rounded-2xl bg-white/60 px-2 py-2 text-center text-[0.75rem] font-bold leading-tight text-navy sm:flex-row sm:gap-2.5 sm:px-3.5 sm:text-left sm:text-[0.8125rem] shadow-[0_0_0_1px_rgba(124,92,255,0.22)] backdrop-blur-sm">
             <Icon size={22} className="shrink-0 text-brand-purple" aria-hidden="true" /> <span>{text}</span>

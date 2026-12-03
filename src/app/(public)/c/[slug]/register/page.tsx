@@ -1,6 +1,8 @@
 "use client";
 
+import { legalHref } from "@/lib/legal-links";
 import { useEffect, useState } from "react";
+import { LegalDialog, preloadLegal, type LegalKind } from "@/components/customer/LegalDialog";
 import { useParams, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import {
@@ -13,6 +15,7 @@ import { GoogleButton } from "@/components/customer/GoogleButton";
 import { api, apiShared, ApiError, seedShared } from "@/lib/client/api";
 import { campaignBase } from "@/lib/client/paths";
 import { nextStepPath } from "@/lib/client/steps";
+import { RESUME_REDIRECT_SCRIPT } from "@/lib/client/resume";
 import { contactError, nameError, phoneDigits } from "@/lib/validation/registration";
 import type { ParticipantState } from "@/server/services/participant";
 import type { PublicCampaign } from "@/server/services/campaign";
@@ -40,6 +43,32 @@ type Values = {
   termsConsent: boolean;
 };
 
+/** A link to the terms or privacy notice. On this site's own pages it opens the pop-up; a custom address set on the campaign opens in a new tab. */
+function LegalLink({ kind, href, onOpen, children }: { kind: LegalKind; href: string; onOpen: (k: LegalKind) => void; children: React.ReactNode }) {
+  // The campaign may store this site's own full address (https://izhinga.travel/terms); that opens the pop-up too.
+  const own = legalHref(href, kind) === `/${kind}`;
+  return (
+    <a
+      className="font-semibold underline"
+      href={own ? `/${kind}` : href}
+      {...(own ? {} : { target: "_blank", rel: "noopener noreferrer" })}
+      onMouseEnter={preloadLegal}
+      onFocus={preloadLegal}
+      onClick={
+        own
+          ? (e) => {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; // keep "open in a new tab" working
+              e.preventDefault();
+              onOpen(kind);
+            }
+          : undefined
+      }
+    >
+      {children}
+    </a>
+  );
+}
+
 /** Screen 2: register with a name and an email or mobile number (no password), or continue with Google. */
 export default function RegisterPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -48,6 +77,7 @@ export default function RegisterPage() {
   const [method, setMethod] = useState<Method>("email");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [legal, setLegal] = useState<LegalKind | null>(null);
 
   // Fields are checked when the visitor leaves them, then re-checked on every keystroke until they are fixed.
   const form = useForm<Values>({
@@ -59,12 +89,17 @@ export default function RegisterPage() {
   // Returning visitors resume where they left off; also load terms links and prefetch next step.
   useEffect(() => {
     router.prefetch(`${campaignBase(slug)}/activities`);
+    // Fetch the terms and privacy text in the background, so the pop-up opens already filled.
+    const warm = setTimeout(preloadLegal, 1200);
     apiShared<PublicCampaign>(`/api/campaigns/${slug}`, 120_000)
       .then(setCampaign)
       .catch(() => undefined);
-    apiShared<ParticipantState>("/api/me", 3000)
-      .then((s) => router.replace(nextStepPath(slug, s)))
+    apiShared<ParticipantState | null>("/api/me?soft=1", 3000)
+      .then((s) => {
+        if (s) router.replace(nextStepPath(slug, s));
+      })
       .catch(() => undefined);
+    return () => clearTimeout(warm);
   }, [slug, router]);
 
   function chooseMethod(m: Method) {
@@ -106,6 +141,9 @@ export default function RegisterPage() {
 
   return (
     <>
+      <LegalDialog kind={legal} onClose={() => setLegal(null)} />
+      {/* A returning visitor is sent on before the form is painted, so it never flashes. */}
+      <script dangerouslySetInnerHTML={{ __html: RESUME_REDIRECT_SCRIPT }} />
       {/* Start fetching Google's sign-in script right away so the button is ready sooner. */}
       {hasGoogle ? (
         <>
@@ -115,7 +153,7 @@ export default function RegisterPage() {
       ) : null}
       <Shell
         step={{ done: 0, current: 1 }}
-        title="Create your account"
+        title="Register for Participation"
         subtitle={<span className="[@media(max-height:48.75em)]:hidden">Enter your name and your email or mobile number to take part in the PITEX campaign.</span>}
       >
         <div className="mx-auto max-w-[30.5rem]">
@@ -259,23 +297,13 @@ export default function RegisterPage() {
                 />
                 <span>
                   I accept the campaign{" "}
-                  <a
-                    className="font-semibold underline"
-                    href={campaign?.termsUrl || "/terms"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <LegalLink kind="terms" href={campaign?.termsUrl || "/terms"} onOpen={setLegal}>
                     terms
-                  </a>{" "}
+                  </LegalLink>{" "}
                   and{" "}
-                  <a
-                    className="font-semibold underline"
-                    href={campaign?.privacyUrl || "/privacy"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                  <LegalLink kind="privacy" href={campaign?.privacyUrl || "/privacy"} onOpen={setLegal}>
                     privacy notice
-                  </a>
+                  </LegalLink>
                   .
                 </span>
               </label>
@@ -288,7 +316,7 @@ export default function RegisterPage() {
             {error ? <Notice tone="error">{error}</Notice> : null}
           </div>
           <GradientButton type="submit" disabled={busy} className="!mt-2">
-            {busy ? "Creating account…" : "Continue"}
+            {busy ? "Registering…" : "Continue"}
           </GradientButton>
 
         </form>
@@ -314,13 +342,13 @@ export default function RegisterPage() {
         />
         <p className="mt-2 text-center text-xs leading-snug text-body">
           By continuing with Google you accept the campaign{" "}
-          <a className="font-semibold underline" href={campaign?.termsUrl || "/terms"} target="_blank" rel="noopener noreferrer">
+          <LegalLink kind="terms" href={campaign?.termsUrl || "/terms"} onOpen={setLegal}>
             terms
-          </a>{" "}
+          </LegalLink>{" "}
           and{" "}
-          <a className="font-semibold underline" href={campaign?.privacyUrl || "/privacy"} target="_blank" rel="noopener noreferrer">
+          <LegalLink kind="privacy" href={campaign?.privacyUrl || "/privacy"} onOpen={setLegal}>
             privacy notice
-          </a>
+          </LegalLink>
           .
         </p>
 

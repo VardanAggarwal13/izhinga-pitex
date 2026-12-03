@@ -3,14 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { BarChart3, Boxes, Gift, History, LayoutDashboard, ListChecks, Megaphone, ScanLine, ScrollText, Settings, UserCog, Users } from "lucide-react";
+import { BarChart3, Boxes, Gift, History, LayoutDashboard, ListChecks, Megaphone, ScrollText, Settings, UserCog, Users } from "lucide-react";
 import { Wordmark } from "@/components/ui/Wordmark";
 import { SignOut } from "./SignOut";
 
 export const ADMIN_NAV = [
   { href: "/admin", label: "Overview", Icon: LayoutDashboard },
   { href: "/admin/participants", label: "Participants", Icon: Users },
-  { href: "/admin/check-in", label: "Stall desk", Icon: ScanLine },
   { href: "/admin/claims", label: "Claims", Icon: Gift },
   { href: "/admin/activities", label: "Activities", Icon: ListChecks },
   { href: "/admin/spins", label: "Spin history", Icon: History },

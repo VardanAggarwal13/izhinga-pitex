@@ -20,6 +20,19 @@ const ACTIVITIES: { key: "instagram" | "facebook" | "app" | "rating"; name: stri
   { key: "rating", name: "Rating", hint: "Share your feedback on Google Play", label: "Rate & Review iZhinga", Icon: StarIcon },
 ];
 
+/** How long a note about an opened activity is kept, in case the phone closes this page while the visitor is in the other app. */
+const PENDING_MAX_AGE_MS = 60 * 60 * 1000;
+/** Remembers an opened activity in case the phone closes this page while the visitor is in the other app. */
+const PENDING_KEY = "pitex-activity-pending";
+
+function rememberPending(key: string, name: string) {
+  try {
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ key, name, at: Date.now() }));
+  } catch {
+    /* storage unavailable: the open tab still remembers */
+  }
+}
+
 const DoneTick = () => (
   <span className="grid size-7 shrink-0 place-items-center rounded-full bg-success text-white shadow-[0_4px_8px_-3px_rgba(18,184,134,.7)]" aria-hidden="true">
     <Check size={16} strokeWidth={3.2} />
@@ -29,12 +42,19 @@ const DoneTick = () => (
 export default function ActivitiesPage() {
   const { slug } = useParams<{ slug: string }>();
   const router = useRouter();
-  const [me, setMe] = useState<ParticipantState | null>(() => peekShared<ParticipantState>("/api/me", 10_000));
+  const [me, setMe] = useState<ParticipantState | null>(() => peekShared<ParticipantState>("/api/me", 5 * 60_000));
   const [campaign, setCampaign] = useState<PublicCampaign | null>(() => peekShared<PublicCampaign>(`/api/campaigns/${slug}`, 120_000));
   const [error, setError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  /** The activity the visitor has opened and not yet come back from. */
+  const [waitingKey, setWaitingKey] = useState<string | null>(null);
+  const pending = useRef<{ key: string; name: string; leftAt: number | null } | null>(null);
+  /** Activity saves still on their way to the server (the check-in must not start before the last one lands). */
+  const writes = useRef<Promise<unknown>>(Promise.resolve());
+  /** The background check-in, once it has started. */
+  const checkIn = useRef<Promise<boolean> | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = useCallback((m: string) => {
     setToast(m);
@@ -90,17 +110,103 @@ export default function ActivitiesPage() {
       seedShared("/api/me", next);
       return next;
     });
-    try {
-      await api(`/api/activities/${key}`, { json: { status: "clicked" } });
-    } catch {
-      /* recording a tap never blocks the visitor */
-    }
+    const save = api(`/api/activities/${key}`, { json: { status: "clicked" } }).catch(() => undefined); // a tap never blocks the visitor
+    writes.current = Promise.all([writes.current, save]);
+    await save;
   }
+
+  // As soon as the last activity is done, unlock the spin in the background. By the time the visitor taps Continue it is
+  // usually finished, so Continue is instant instead of waiting on the server.
+  const everyDone = me ? ACTIVITIES.every((a) => me.activities[a.key]) : false;
+  const alreadyEligible = me?.participant.eligible ?? false;
+  const freeCheckIn = campaign?.eligibilityMode === "free_checkin";
+  useEffect(() => {
+    if (!everyDone || alreadyEligible || !freeCheckIn || checkIn.current) return;
+    checkIn.current = writes.current
+      .then(() => api("/api/check-in", { method: "POST", json: {} }))
+      .then(() => {
+        setMe((prev) => {
+          if (!prev) return prev;
+          const next: ParticipantState = { ...prev, participant: { ...prev.participant, eligible: true } };
+          seedShared("/api/me", next);
+          return next;
+        });
+        return true;
+      })
+      .catch(() => {
+        checkIn.current = null; // Continue will try again and show any error
+        return false;
+      });
+  }, [everyDone, alreadyEligible, freeCheckIn]);
+
+  /** The visitor opened an activity. It is not counted yet: it counts when they come back to this page. */
+  function open(key: string, name: string) {
+    if (me?.activities[key]) return;
+    pending.current = { key, name, leftAt: null };
+    setWaitingKey(key);
+    rememberPending(key, name);
+  }
+
+  // Count the activity when the visitor returns. These are plain browser events, so they cost nothing while the visitor is away.
+  const recordRef = useRef(record);
+  useEffect(() => {
+    recordRef.current = record;
+  });
+  useEffect(() => {
+    const left = () => {
+      const p = pending.current;
+      if (p && p.leftAt === null) p.leftAt = Date.now();
+    };
+    const back = () => {
+      const p = pending.current;
+      if (!p || p.leftAt === null) return;
+      pending.current = null;
+      setWaitingKey(null);
+      try {
+        sessionStorage.removeItem(PENDING_KEY);
+      } catch {
+        /* ignore */
+      }
+      void recordRef.current(p.key, p.name);
+    };
+    const onVisibility = () => (document.visibilityState === "hidden" ? left() : back());
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("blur", left);
+    window.addEventListener("focus", back);
+    window.addEventListener("pageshow", back);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("blur", left);
+      window.removeEventListener("focus", back);
+      window.removeEventListener("pageshow", back);
+    };
+  }, []);
+
+  // The page was closed by the phone while the visitor was in the other app: they are back, so count it now.
+  const loaded = Boolean(me);
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      const raw = sessionStorage.getItem(PENDING_KEY);
+      if (!raw) return;
+      sessionStorage.removeItem(PENDING_KEY);
+      const saved = JSON.parse(raw) as { key: string; name: string; at: number };
+      if (Date.now() - saved.at < PENDING_MAX_AGE_MS) void recordRef.current(saved.key, saved.name);
+    } catch {
+      /* ignore */
+    }
+  }, [loaded]);
 
   async function goSpin() {
     if (!me) return;
     setError(null);
     if (eligible) return router.push(nextStepPath(slug, me));
+    if (checkIn.current) {
+      // The background check-in is already on its way: wait for what is left of it, then go.
+      setBusy(true);
+      if (await checkIn.current) return router.push(`${campaignBase(slug)}/spin`);
+      setBusy(false);
+    }
     let activeCampaign = campaign;
     if (!activeCampaign) {
       setBusy(true);
@@ -173,6 +279,8 @@ export default function ActivitiesPage() {
                 </span>
                 {done ? (
                   <DoneTick />
+                ) : waitingKey === key ? (
+                  <span className="inline-flex shrink-0 items-center rounded-full bg-purple-tint px-3 py-1.5 text-[0.8125rem] font-bold text-brand-purple">Come back to confirm</span>
                 ) : href ? (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-tint px-3 py-1.5 text-[0.8125rem] font-bold text-brand-blue">
                     Open <ArrowRight size={14} aria-hidden="true" />
@@ -186,7 +294,7 @@ export default function ActivitiesPage() {
             return (
               <li key={key}>
                 {href ? (
-                  <a href={href} target="_blank" rel="noopener noreferrer" onClick={() => record(key, name)} className={`${base} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple`}>
+                  <a href={href} target="_blank" rel="noopener noreferrer" onClick={() => open(key, name)} className={`${base} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple`}>
                     {inner}
                     <span className="sr-only"> (opens in a new tab)</span>
                   </a>

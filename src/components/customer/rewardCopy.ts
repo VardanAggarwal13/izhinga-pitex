@@ -6,9 +6,9 @@ import { BRAND } from "@/lib/brand";
 export type RewardKey = "MILES" | "COUPON" | "GIFT" | "LUCKY" | "RETRY";
 
 export const REWARD_COPY: { key: RewardKey; lines: [string, string?]; color: string; tint: string }[] = [
-  { key: "MILES", lines: ["100 iZhinga", "Miles"], color: BRAND.blue, tint: BRAND.blueTint },
+  { key: "MILES", lines: ["100 iZ Coins", "worth of ₹100/-"], color: BRAND.blue, tint: BRAND.blueTint },
   { key: "COUPON", lines: ["300 iZ Coins", "worth of ₹300/-"], color: BRAND.purple, tint: BRAND.purpleTint },
-  { key: "GIFT", lines: ["Exclusive", "iZhinga Goodies"], color: BRAND.pink, tint: BRAND.pinkTint },
-  { key: "LUCKY", lines: ["Lucky", "Draw Entry"], color: BRAND.aqua, tint: BRAND.blueTint },
+  { key: "GIFT", lines: ["Gift From", "iZhinga"], color: BRAND.pink, tint: BRAND.pinkTint },
+  { key: "LUCKY", lines: ["Lucky Draw"], color: BRAND.aqua, tint: BRAND.blueTint },
   { key: "RETRY", lines: ["Oops!", "Better luck next time"], color: BRAND.navy, tint: BRAND.line },
 ];

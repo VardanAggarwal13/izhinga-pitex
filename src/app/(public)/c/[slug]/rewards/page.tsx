@@ -8,15 +8,7 @@ import { RewardArt } from "@/components/customer/art";
 import { Shell } from "@/components/customer/ui";
 import { REWARD_COPY as REWARDS } from "@/components/customer/rewardCopy";
 
-export const dynamic = "force-dynamic";
-
-/*
- * A ticket stub: coloured left end with the picture, a perforated tear line, and a notch cut out at the top and bottom
- * of that line. The notches are made with a mask, so they show whatever is behind the page. The mask would also cut off
- * a shadow, so the shadow sits on the wrapper instead. 5.75rem is the stub width and must match the stub below.
- */
-const NOTCH =
-  "[mask-image:radial-gradient(circle_0.5rem_at_5.75rem_0,transparent_97%,#000),radial-gradient(circle_0.5rem_at_5.75rem_100%,transparent_97%,#000)] [mask-composite:intersect] [-webkit-mask-composite:source-in]";
+export const revalidate = 60;
 
 /** Rewards You Can Win: its own page, opened from the landing screen. */
 export default async function RewardsPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -47,30 +39,35 @@ export default async function RewardsPage({ params }: { params: Promise<{ slug: 
           ))}
         </ul>
       </div>
-      <ul className="mx-auto grid max-w-[27.5rem] gap-3 sm:max-w-none sm:grid-cols-2 lg:hidden">
-        {shown.map(({ key, lines, color, tint }, i) => (
-          <li
-            key={key}
-            className={`drop-shadow-[0_10px_14px_rgba(76,56,180,0.13)] ${i === shown.length - 1 && shown.length % 2 === 1 ? "sm:col-span-2 sm:mx-auto sm:w-[calc(50%-0.375rem)] lg:w-[calc(50%-0.5rem)]" : ""}`}
-          >
-            <div className={`flex min-h-[4.75rem] items-stretch rounded-2xl bg-white/95 ${NOTCH}`}>
-              <span aria-hidden="true" className="grid w-[5.75rem] shrink-0 place-items-center rounded-l-2xl" style={{ background: tint }}>
-                <RewardArt kind={key} size={key === "GIFT" ? 52 : 46} />
+      {/* Phones and tablets: tall cards, two across, with the picture on a tinted top */}
+      <ul className="mx-auto grid max-w-[27.5rem] grid-cols-2 gap-3.5 sm:max-w-[36rem] sm:grid-cols-3 lg:hidden">
+        {shown.map(({ key, lines, color, tint }, i) => {
+          const last = i === shown.length - 1 && shown.length % 2 === 1;
+          return (
+            <li
+              key={key}
+              className={`overflow-hidden rounded-3xl bg-white shadow-[0_18px_30px_-20px_rgba(76,56,180,0.55),0_0_0_1px_rgba(150,160,225,0.28)] ${last ? "col-span-2 sm:col-span-1" : ""}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`grid place-items-center ${last ? "h-[5.5rem] sm:h-[6.75rem]" : "h-[6.75rem]"}`}
+                style={{ background: `radial-gradient(90% 90% at 50% 20%, #fff 0%, ${tint} 100%)` }}
+              >
+                <RewardArt kind={key} size={key === "GIFT" ? 66 : 60} />
               </span>
-              <span aria-hidden="true" className="my-2.5 w-0 border-l-2 border-dashed" style={{ borderColor: `${color}66` }} />
-              <span className="flex flex-1 flex-col justify-center gap-0.5 px-4 py-3">
-                <span className="text-[1rem] font-extrabold leading-tight tracking-[-0.01em] text-navy">{lines[0]}</span>
+              <span className="flex min-h-[5rem] flex-col items-center justify-center px-3 pb-4 pt-3 text-center">
+                <span className="text-[0.9688rem] font-extrabold leading-tight tracking-[-0.01em] text-navy">{lines[0]}</span>
                 {lines[1] ? (
-                  <span className={`text-[0.9375rem] leading-tight ${lines[0] === "Oops!" ? "font-medium text-body" : "font-extrabold text-navy"}`}>{lines[1]}</span>
+                  <span className={`mt-0.5 text-balance text-[0.875rem] leading-tight ${lines[0] === "Oops!" ? "font-medium text-body" : "font-bold text-navy"}`}>{lines[1]}</span>
                 ) : null}
-                <span aria-hidden="true" className="mt-1 h-1 w-8 rounded-full" style={{ background: color }} />
+                <span aria-hidden="true" className="mt-2.5 h-1 w-8 rounded-full" style={{ background: color }} />
               </span>
-            </div>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
       <p className="mx-auto mt-5 max-w-[36ch] text-center text-xs leading-relaxed text-body">
-        Each participant receives one spin, with one reward assigned per participation. Rewards are subject to campaign allocation and availability.
+        Each participant receives one spin, with one reward assigned per participation.
       </p>
       <Link href={campaignHome(c.slug)} className="btn-outline !flex mx-auto mt-4 max-w-[27.5rem]">
         Back

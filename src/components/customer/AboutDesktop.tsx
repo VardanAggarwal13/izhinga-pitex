@@ -1,3 +1,4 @@
+import { BannerSkyline } from "@/components/customer/BannerSkyline";
 import Image from "next/image";
 import { BRAND } from "@/lib/brand";
 import { BALLS } from "@/lib/brand";
@@ -151,8 +152,8 @@ export function AboutDesktop({ homeHref, appUrl, siteUrl }: { homeHref: string; 
 
       {/* Closing banner */}
       <section aria-label="Join the campaign" className="relative mt-6 flex items-center justify-between gap-8 overflow-hidden rounded-[2rem] bg-gradient-to-r from-navy to-brand-purple px-[clamp(1.75rem,3.5vw,3.5rem)] py-7 text-white shadow-[0_24px_44px_-22px_rgba(59,43,168,0.8)]">
-        <Image src="/brand/ref/pitex-skyline.webp" alt="" width={1400} height={180} className="pointer-events-none absolute bottom-0 left-0 h-[88%] w-auto max-w-[22%] object-cover object-left opacity-90 [mask-image:linear-gradient(90deg,#000_70%,transparent)]" />
-        <h2 className="relative t-h2 ml-[clamp(0rem,15vw,17rem)] max-w-[22ch]">
+        <BannerSkyline bleed="-my-7 -ml-[clamp(1.75rem,3.5vw,3.5rem)]" />
+        <h2 className="relative t-h2 max-w-[22ch] flex-1">
           Ready to spin, win and explore with <span className="text-brand-blue">iZhinga</span>?
         </h2>
         <Link href={homeHref} className="relative inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-pink to-brand-pink px-8 text-[1.0625rem] font-bold text-white shadow-[0_0_0_3px_rgba(255,255,255,0.35),0_14px_26px_-12px_rgba(240,39,143,0.9)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">

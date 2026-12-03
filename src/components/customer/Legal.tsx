@@ -1,3 +1,4 @@
+import { BannerSkyline } from "@/components/customer/BannerSkyline";
 import Image from "next/image";
 import { BALLS } from "@/lib/brand";
 import Link from "next/link";
@@ -15,7 +16,7 @@ export type LegalSection = { title: string; body: ReactNode };
  */
 
 const GLASS =
-  "rounded-3xl backdrop-blur-md shadow-[0_20px_40px_-26px_rgba(76,56,180,0.4),inset_0_1px_0_rgba(255,255,255,0.9),0_0_0_1px_rgba(255,255,255,0.75)] [background:radial-gradient(120%_140%_at_100%_100%,rgba(255,170,225,0.18),transparent_55%),radial-gradient(110%_130%_at_0%_0%,rgba(160,195,255,0.22),transparent_55%),rgba(255,255,255,0.78)]";
+  "rounded-3xl lg:backdrop-blur-md shadow-[0_20px_40px_-26px_rgba(76,56,180,0.4),inset_0_1px_0_rgba(255,255,255,0.9),0_0_0_1px_rgba(255,255,255,0.75)] [background:radial-gradient(120%_140%_at_100%_100%,rgba(255,170,225,0.18),transparent_55%),radial-gradient(110%_130%_at_0%_0%,rgba(160,195,255,0.22),transparent_55%),rgba(255,255,255,0.78)]";
 
 export function LegalPage({ title, intro, sections }: { title: string; intro: string; sections: LegalSection[] }) {
   const isTerms = title.toLowerCase().includes("term");
@@ -54,8 +55,8 @@ export function LegalPage({ title, intro, sections }: { title: string; intro: st
 
         {/* Closing banner */}
         <section className="relative mt-2 flex flex-col items-start justify-between gap-5 overflow-hidden rounded-[2rem] bg-gradient-to-r from-navy to-brand-purple px-6 py-6 text-white shadow-[0_24px_44px_-22px_rgba(59,43,168,0.8)] sm:flex-row sm:items-center sm:px-10 lg:py-7">
-          <Image src="/brand/ref/pitex-skyline.webp" alt="" width={1400} height={180} className="pointer-events-none absolute bottom-0 left-0 hidden h-[88%] w-auto max-w-[22%] object-cover object-left opacity-90 [mask-image:linear-gradient(90deg,#000_70%,transparent)] lg:block" />
-          <div className="relative lg:ml-[clamp(0rem,12vw,13rem)]">
+          <BannerSkyline bleed="lg:-my-7 lg:-ml-10" />
+          <div className="relative flex-1">
             <h2 className="t-h2">Ready to spin and win at PITEX?</h2>
             <Link href={isTerms ? "/privacy" : "/terms"} className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-white/85 underline-offset-2 hover:text-white hover:underline">
               Also read the {isTerms ? "Privacy Notice" : "Campaign Terms"} <ArrowRight size={15} aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { legalHref } from "@/lib/legal-links";
 import { AppError } from "@/lib/http";
 import { Campaign, EventLog, RewardConfig } from "@/server/models";
 import { REWARD_LABELS } from "./campaign-labels";
@@ -105,8 +106,8 @@ export async function getPublicCampaign(slug: string): Promise<PublicCampaign> {
     timezone: c.timezone,
     eligibilityMode: c.eligibilityMode,
     termsVersion: c.termsVersion ?? null,
-    termsUrl: c.termsUrl ?? null,
-    privacyUrl: c.privacyUrl ?? null,
+    termsUrl: legalHref(c.termsUrl, "terms"),
+    privacyUrl: legalHref(c.privacyUrl, "privacy"),
     supportContact: c.supportContact ?? null,
     links,
     rewards: [...REWARD_LABELS],

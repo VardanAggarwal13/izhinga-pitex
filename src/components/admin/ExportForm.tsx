@@ -13,7 +13,9 @@ export function ExportForm({ campaignId, sources, staff }: { campaignId: string;
     const q = new URLSearchParams({ campaignId, kind: v.kind });
     for (const k of ["from", "to", "source", "staffId"] as const) if (v[k]) q.set(k, v[k]);
     if (v.pii) q.set("pii", "1");
-    window.location.href = `/api/admin/reports/export?${q}`;
+    const a = document.createElement("a");
+    a.href = `/api/admin/reports/export?${q}`;
+    a.click();
   }
 
   return (

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function TeamPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const { ctx, campaigns } = await adminPage(searchParams);
-  const users = await StaffUser.find({}).sort({ createdAt: 1 });
+  const users = await StaffUser.find({}).sort({ createdAt: 1 }).limit(200);
   const nameOf = new Map((await Campaign.find({})).map((c) => [String(c._id), c.title as string]));
   return (
     <>

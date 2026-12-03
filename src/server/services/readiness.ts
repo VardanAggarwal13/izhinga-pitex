@@ -48,7 +48,7 @@ export async function getReadiness(campaignId: string): Promise<{ ready: boolean
     { key: "stock-lucky", label: "Lucky iZhinger stock available", ok: hasStock("LUCKY"), required: true },
     { key: "links", label: "Official social, app and rating links", ok: Boolean(c.links?.instagram && c.links?.facebook && c.links?.app && c.links?.rating), required: false },
     { key: "coupon-integration", label: "Coupon integration connected", ok: false, required: false },
-    { key: "miles-integration", label: "Miles integration connected", ok: false, required: false },
+    { key: "miles-integration", label: "iZ Coins (₹100) integration connected", ok: false, required: false },
   ];
   const missing = items.filter((i) => i.required && !i.ok).map((i) => i.label);
   return { ready: missing.length === 0, items, missing };

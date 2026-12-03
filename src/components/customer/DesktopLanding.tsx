@@ -1,6 +1,8 @@
 import Image from "next/image";
 import { BRAND } from "@/lib/brand";
 import Link from "next/link";
+import { BannerSkyline } from "@/components/customer/BannerSkyline";
+import { ResumeLink } from "@/components/customer/ResumeLink";
 import { ArrowRight, MapPin, ShieldCheck, Zap, type LucideIcon } from "lucide-react";
 import { DesktopHeader, DesktopWaves } from "@/components/customer/DesktopChrome";
 import { RewardArt, Star4, SuitcaseArt } from "@/components/customer/art";
@@ -47,7 +49,7 @@ export function DesktopLanding({
   const rewards = REWARD_COPY.filter((r) => rewardKeys.includes(r.key));
 
   return (
-    <div className="page-bg relative hidden min-h-dvh overflow-hidden lg:block">
+    <div className="page-bg relative hidden min-h-dvh overflow-clip lg:block">
       <DesktopWaves />
       <div className="relative z-10 mx-auto w-full max-w-[112rem] px-[clamp(1.5rem,2.8vw,3rem)] pb-10 pt-5">
         {/* Menu bar */}
@@ -60,14 +62,14 @@ export function DesktopLanding({
             <h1 className="t-display mt-5 whitespace-nowrap text-navy">
               Welcome to iZhinga at <span className="grad-text relative block w-fit text-[1.25em] font-black leading-[1.05]">PITEX!<svg viewBox="0 0 120 12" aria-hidden="true" className="absolute -bottom-2 left-0 h-3 w-[78%]"><path d="M2 8 C 30 2, 70 2, 118 7" fill="none" stroke={BRAND.pink} strokeWidth="3" strokeLinecap="round" /></svg></span>
             </h1>
-            <p className="mt-4 max-w-[34ch] text-[clamp(1.0625rem,1.15vw,1.3rem)] font-medium leading-[1.6] text-body">
-              Discover a Smarter Way to Plan, Book &amp; Explore Your Journeys.
+            <p className="mt-4 max-w-[44ch] text-pretty text-[clamp(1.0625rem,1.15vw,1.3rem)] font-medium leading-[1.6] text-body">
+              From seamless bookings to real-time travel assistance and trusted local discoveries, experience a smarter, more confident way to travel.
             </p>
-            <p className="mt-2 max-w-[34ch] text-[clamp(1.0625rem,1.15vw,1.3rem)] font-bold leading-[1.5] text-navy">One App. More Possibilities. Less Travel Stress.</p>
+            <p className="mt-3 max-w-[44ch] text-[clamp(1.0625rem,1.15vw,1.3rem)] font-bold leading-[1.5] text-navy">One App. More Possibilities. Less Travel Stress.</p>
             {live ? (
-              <Link href={registerHref} className="btn-cta mt-7 !inline-flex w-auto min-w-[15rem] gap-2 px-8">
+              <ResumeLink href={registerHref} className="btn-cta mt-7 !inline-flex w-auto min-w-[15rem] gap-2 px-8">
                 Get Started <ArrowRight size={20} aria-hidden="true" />
-              </Link>
+              </ResumeLink>
             ) : (
               <div className="mt-7 max-w-[26rem]">
                 <Notice tone="warn">{status === "ended" ? "This campaign has ended. Thank you for visiting!" : "This campaign isn't open yet. Please check back soon."}</Notice>
@@ -95,7 +97,7 @@ export function DesktopLanding({
           </div>
 
           {/* Rewards panel: beside the picture on wide screens, below on laptops */}
-          <aside id="rewards" aria-labelledby="rewards-title" className="col-span-2 mt-5 scroll-mt-6 rounded-[1.75rem] p-6 backdrop-blur-md shadow-[0_20px_44px_-24px_rgba(76,56,180,0.4),inset_0_1px_0_rgba(255,255,255,0.9),0_0_0_1px_rgba(255,255,255,0.7)] [background:radial-gradient(100%_120%_at_100%_0%,rgba(255,175,225,0.3),transparent_60%),radial-gradient(100%_120%_at_0%_100%,rgba(170,190,255,0.3),transparent_60%),rgba(255,255,255,0.66)] xl:col-span-1 xl:mt-0">
+          <aside id="rewards" aria-labelledby="rewards-title" className="col-span-2 mt-5 scroll-mt-28 rounded-[1.75rem] p-6 backdrop-blur-md shadow-[0_20px_44px_-24px_rgba(76,56,180,0.4),inset_0_1px_0_rgba(255,255,255,0.9),0_0_0_1px_rgba(255,255,255,0.7)] [background:radial-gradient(100%_120%_at_100%_0%,rgba(255,175,225,0.3),transparent_60%),radial-gradient(100%_120%_at_0%_100%,rgba(170,190,255,0.3),transparent_60%),rgba(255,255,255,0.66)] xl:col-span-1 xl:mt-0">
             <div className="flex items-center gap-3">
               <RewardArt kind="GIFT" size={56} />
               <h2 id="rewards-title" className="t-h2 whitespace-nowrap text-navy">
@@ -119,7 +121,7 @@ export function DesktopLanding({
         </section>
 
         {/* How to participate */}
-        <section id="how-it-works" aria-labelledby="how-title" className="mt-[clamp(1rem,2.5svh,2rem)] scroll-mt-6 text-center">
+        <section id="how-it-works" aria-labelledby="how-title" className="mt-[clamp(1rem,2.5svh,2rem)] scroll-mt-28 text-center">
           <h2 id="how-title" className="t-h2 flex items-center justify-center gap-5 text-navy">
             <span aria-hidden="true" className="h-0.5 w-16 rounded-full bg-gradient-to-r from-transparent to-brand-pink" />
             <span>How to <span className="grad-text font-black">Participate?</span></span>
@@ -147,9 +149,9 @@ export function DesktopLanding({
 
         {/* Closing call to action */}
         <section aria-label="Join the campaign" className="relative mt-[clamp(1.25rem,3svh,2rem)] overflow-hidden rounded-[2rem] bg-gradient-to-r from-navy to-brand-purple px-[clamp(1.75rem,3.5vw,3.5rem)] py-7 text-white shadow-[0_24px_44px_-22px_rgba(59,43,168,0.8)]">
-          <Image src="/brand/ref/pitex-skyline.webp" alt="" width={1400} height={180} className="pointer-events-none absolute bottom-0 left-0 h-[88%] w-auto max-w-[22%] object-cover object-left opacity-90 [mask-image:linear-gradient(90deg,#000_70%,transparent)]" />
           <div className="relative flex items-center justify-between gap-8">
-            <h2 className="t-h2 ml-[clamp(0rem,15vw,17rem)] max-w-[18ch]">
+            <BannerSkyline bleed="-my-7 -ml-[clamp(1.75rem,3.5vw,3.5rem)]" />
+            <h2 className="t-h2 max-w-[18ch] flex-1">
               Ready to be a part of <span className="text-brand-pink">PITEX</span> with <span className="text-brand-blue">iZhinga</span>?
             </h2>
             <ul className="hidden items-center divide-x divide-white/25 xl:flex">
@@ -165,16 +167,16 @@ export function DesktopLanding({
               ))}
             </ul>
             {live ? (
-              <Link href={registerHref} className="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-pink to-brand-pink px-8 text-[1.0625rem] font-bold text-white shadow-[0_0_0_3px_rgba(255,255,255,0.35),0_14px_26px_-12px_rgba(240,39,143,0.9)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
+              <ResumeLink href={registerHref} className="inline-flex min-h-14 shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-pink to-brand-pink px-8 text-[1.0625rem] font-bold text-white shadow-[0_0_0_3px_rgba(255,255,255,0.35),0_14px_26px_-12px_rgba(240,39,143,0.9)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white">
                 Register for PITEX <ArrowRight size={20} aria-hidden="true" />
-              </Link>
+              </ResumeLink>
             ) : null}
           </div>
         </section>
 
         <footer className="mt-5 flex items-center justify-center gap-6 text-sm font-semibold text-body">
-          <Link href={termsHref} prefetch={false} className="hover:text-brand-purple">Campaign terms</Link>
-          <Link href={privacyHref} prefetch={false} className="hover:text-brand-purple">Privacy policy</Link>
+          <Link href={termsHref} className="hover:text-brand-purple">Campaign terms</Link>
+          <Link href={privacyHref} className="hover:text-brand-purple">Privacy policy</Link>
         </footer>
       </div>
     </div>

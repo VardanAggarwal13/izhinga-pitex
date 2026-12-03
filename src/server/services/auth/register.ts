@@ -3,6 +3,7 @@ import { APIError } from "better-auth/api";
 import { AppError } from "@/lib/http";
 import { getVisitorAuth } from "@/lib/auth/better-auth";
 import { visitorLoginEmail } from "@/lib/auth/visitor-identity";
+import { assertDeviceUnderLimit, deviceEntries } from "./device";
 import { emailHash, encryptText, encryptPhone, phoneHash } from "@/lib/crypto/phone";
 import { normalizeEmail } from "@/lib/validation/email";
 import { normalizeIndianMobile } from "@/lib/validation/phone";
@@ -78,22 +79,29 @@ export async function registerParticipant(input: RegisterInput, now = new Date()
   if (badContact) throw new AppError(input.channel === "email" ? "INVALID_EMAIL" : "INVALID_PHONE", `${badContact}.`, 400);
   const identity = identityOf(input.channel, input.contact);
 
-  const campaign = await Campaign.findOne({ slug: String(input.slug).toLowerCase() });
+  const campaign = await Campaign.findOne({ slug: String(input.slug).toLowerCase() })
+    .select("_id status termsVersion")
+    .lean<{ _id: unknown; status: string; termsVersion?: string } | null>();
   if (!campaign) throw new AppError("CAMPAIGN_NOT_FOUND", "We couldn't find this campaign.", 404);
 
   const email = visitorLoginEmail(input.channel, input.contact);
-  const existing = await Participant.findOne({ campaignId: campaign._id, ...identity.filter }).select("_id name");
+  // These three reads do not depend on each other, so they run together: one round trip to the database, not three.
+  const [existing, entries, scan] = await Promise.all([
+    Participant.findOne({ campaignId: campaign._id, ...identity.filter }).select("_id name authUserId").lean<{ _id: unknown; name: string; authUserId?: string } | null>(),
+    deviceEntries(campaign._id, input.anonymousSession),
+    input.anonymousSession
+      ? EventLog.findOne({ campaignId: campaign._id, anonymousSession: input.anonymousSession }).select("source").sort({ createdAt: -1 }).lean<{ source?: string } | null>()
+      : Promise.resolve(null),
+  ]);
   if (existing) {
     // Returning visitor: same entry, new session.
     const signed = await openSession(email, existing.name, input.headers);
-    await Participant.updateOne({ _id: existing._id }, { $set: { authUserId: signed.response.user.id } });
+    if (existing.authUserId !== signed.response.user.id) await Participant.updateOne({ _id: existing._id }, { $set: { authUserId: signed.response.user.id } });
     return { participantId: String(existing._id), cookies: signed.headers };
   }
   if (campaign.status !== "live") throw new AppError("CAMPAIGN_NOT_LIVE", "This campaign isn't open right now.", 409);
-
-  const scan = input.anonymousSession
-    ? await EventLog.findOne({ campaignId: campaign._id, anonymousSession: input.anonymousSession }).sort({ createdAt: -1 })
-    : null;
+  // A new entry from a phone that has already entered is refused (returning visitors above are not affected).
+  assertDeviceUnderLimit(entries);
 
   const signed = await openSession(email, name, input.headers);
   try {
@@ -105,6 +113,7 @@ export async function registerParticipant(input: RegisterInput, now = new Date()
       ...identity.fields,
       identityVerified: false,
       registeredAt: now,
+      ...(input.anonymousSession ? { deviceId: input.anonymousSession } : {}),
       ...(scan?.source ? { source: scan.source } : {}),
       consent: {
         termsVersion: campaign.termsVersion,
