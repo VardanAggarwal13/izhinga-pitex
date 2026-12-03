@@ -91,6 +91,10 @@ export async function getPublicCampaign(slug: string): Promise<PublicCampaign> {
     const v = c.links?.[k];
     if (typeof v === "string" && /^https:\/\//.test(v)) links[k] = v;
   }
+  // The rating task opens the app's reviews on Google Play (where "Write a review" sits), not just its store page.
+  if (links.rating && /^https:\/\/play\.google\.com\/store\/apps\/details\?/.test(links.rating) && !/showAllReviews=/.test(links.rating)) {
+    links.rating += "&showAllReviews=true";
+  }
   const prizeTerms: Record<string, string> = {};
   if (cfg?.prizeTerms) {
     const entries = cfg.prizeTerms instanceof Map ? cfg.prizeTerms.entries() : Object.entries(cfg.prizeTerms);
