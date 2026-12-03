@@ -37,7 +37,7 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // A second build folder lets a production copy be built and tested beside the dev server (see scripts/loadtest).
+  // A second build folder lets a production copy be built and tested beside the dev server (set NEXT_DIST_DIR).
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // The test build shares tsconfig with the dev server, whose stale type files are not real errors (tsc is run separately).
   typescript: { ignoreBuildErrors: Boolean(process.env.NEXT_DIST_DIR) },
