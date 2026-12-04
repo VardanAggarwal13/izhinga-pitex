@@ -8,8 +8,8 @@ import { ActivityLog, Claim, Participant, Spin } from "@/server/models";
 import type { Outcome } from "@/server/models/outcomes";
 import { cached } from "@/lib/ttl-cache";
 
-/** The four activities a visitor can complete (the stall check-in is tracked separately as "Checked in"). */
-export const ACTIVITY_KEYS = ["instagram", "facebook", "app", "rating"] as const;
+/** The two activities a visitor can complete (the stall check-in is tracked separately as "Checked in"). */
+export const ACTIVITY_KEYS = ["instagram", "app"] as const;
 
 export const STATUS_FILTERS = ["checked_in", "waiting", "spun", "not_spun"] as const;
 export const CLAIM_FILTERS = ["pending", "claimed", "expired"] as const;
@@ -34,7 +34,7 @@ export type ParticipantRow = {
   eligible: boolean;
   registeredAt: string | null;
   source: string | null;
-  /** How many of the four activities they have done. */
+  /** How many of the two activities they have done. */
   activitiesDone: number;
   outcome: string | null;
   claim: { status: string; displayCode: string } | null;

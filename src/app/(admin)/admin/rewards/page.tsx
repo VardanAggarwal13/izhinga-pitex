@@ -13,16 +13,13 @@ export default async function RewardsPage({ searchParams }: { searchParams: Prom
   const campaign = await Campaign.findById(selected.id);
   const cfg = await RewardConfig.findOne({ campaignId: selected.id, version: campaign!.configVersion });
   const weights = Object.fromEntries((cfg?.weights ?? new Map()) as Map<string, number>);
-  const terms = Object.fromEntries((cfg?.prizeTerms ?? new Map()) as Map<string, string>);
 
   const fields: Field[] = [
     ...REWARD_LABELS.map((r) => ({ name: `weights.${r.key}`, label: `${r.label} (%)`, type: "number" as const })),
-    ...REWARD_LABELS.filter((r) => r.key !== "RETRY").map((r) => ({ name: `prizeTerms.${r.key}`, label: `${r.label}: terms shown to winners`, type: "textarea" as const })),
   ];
   const initial: Record<string, string | number> = {};
   for (const r of REWARD_LABELS) {
     initial[`weights.${r.key}`] = weights[r.key] ?? 0;
-    initial[`prizeTerms.${r.key}`] = terms[r.key] ?? "";
   }
 
   return (

@@ -8,10 +8,9 @@ export const runtime = "nodejs";
 const body = z.object({
   campaignId: z.string().refine((v) => mongoose.isValidObjectId(v), "Invalid campaign"),
   weights: z.record(z.string(), z.number()),
-  prizeTerms: z.record(z.string(), z.string().max(1000)).default({}),
 });
 
 export const POST = adminRoute(async ({ req, actor }) => {
   const b = body.parse(await req.json());
-  return createRewardConfig(b.campaignId, b.weights, b.prizeTerms, actor);
+  return createRewardConfig(b.campaignId, b.weights, actor);
 });

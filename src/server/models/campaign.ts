@@ -14,9 +14,7 @@ const schema = new Schema(
     eligibilityMode: { type: String, enum: ["staff_checkin", "free_checkin"], default: "staff_checkin" },
     links: {
       instagram: String,
-      facebook: String,
       app: String,
-      rating: String,
     },
     termsVersion: String,
     termsUrl: String,

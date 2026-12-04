@@ -155,7 +155,7 @@ export function RewardArt({ kind, size = 56 }: { kind: "MILES" | "COUPON" | "GIF
   return <Image src={r.src} alt="" width={r.w} height={r.h} style={{ height: `${size / 16}rem`, width: "auto", maxWidth: `${(size * 1.5) / 16}rem` }} className="object-contain mix-blend-multiply" loading="eager" aria-hidden="true" />;
 }
 
-/** Brand marks for the four activities. lucide has no brand icons, so they are drawn here. */
+/** Brand marks for the activities. lucide has no brand icons, so they are drawn here. */
 export function InstagramIcon() {
   return (
     <svg viewBox="0 0 48 48" className="size-10 drop-shadow-[0_4px_6px_rgba(214,41,118,.35)]" aria-hidden="true">
@@ -176,22 +176,6 @@ export function InstagramIcon() {
   );
 }
 
-export function FacebookIcon() {
-  return (
-    <svg viewBox="0 0 48 48" className="size-10 drop-shadow-[0_4px_6px_rgba(24,119,242,.4)]" aria-hidden="true">
-      <defs>
-        <linearGradient id="fb-g" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3b9bff" />
-          <stop offset="1" stopColor="#0a5fe0" />
-        </linearGradient>
-      </defs>
-      <circle cx="24" cy="24" r="21" fill="url(#fb-g)" />
-      <ellipse cx="24" cy="13" rx="15" ry="9" fill="#fff" opacity=".13" />
-      <path d="M26.6 39V26.2h4.2l.7-5h-4.9v-3.1c0-1.4.5-2.5 2.5-2.5h2.5V11.2c-.5-.1-2-.2-3.6-.2-3.7 0-6.3 2.3-6.3 6.4v3.8h-4.1v5h4.1V39Z" fill="#fff" />
-    </svg>
-  );
-}
-
 export function PlayIcon() {
   return (
     <svg viewBox="0 0 48 48" className="size-10 drop-shadow-[0_4px_6px_rgba(60,70,140,.3)]" aria-hidden="true">
@@ -202,23 +186,6 @@ export function PlayIcon() {
       <path d="M13 11.5 31 21.8 25.4 24 13 11.5Z" fill="#00E676" />
       <path d="M13 36.5 25.4 24l5.6 2.2L13 36.5Z" fill="#FF3D57" />
       <path d="M31 21.8l5 2.9c.6.4.6 1.2 0 1.6L31 27.2l-5.6-3.2Z" fill="#FFC400" />
-    </svg>
-  );
-}
-
-export function StarIcon() {
-  return (
-    <svg viewBox="0 0 48 48" className="size-10 drop-shadow-[0_4px_6px_rgba(245,158,11,.35)]" aria-hidden="true">
-      <defs>
-        <linearGradient id="st-g" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFE680" />
-          <stop offset="1" stopColor="#FF9800" />
-        </linearGradient>
-      </defs>
-      <rect x="3" y="3" width="42" height="42" rx="12" fill="#fff" />
-      <rect x="3" y="3" width="42" height="42" rx="12" fill="none" stroke="#e6e9f5" />
-      <path d="m24 9 4.4 9.2 10.1 1.4-7.3 7 1.8 10L24 31.8 15 36.6l1.8-10-7.3-7 10.1-1.4Z" fill="url(#st-g)" stroke="#F59E0B" strokeWidth="1.2" strokeLinejoin="round" />
-      <path d="M24 12.6l2.7 5.6" stroke="#fff" strokeOpacity=".7" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }

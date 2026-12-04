@@ -159,7 +159,7 @@ export function OverviewClient({
               </div>
             </div>
           ))}
-          <p className="text-xs text-body">A link click is never counted as a follow, install or rating.</p>
+          <p className="text-xs text-body">A link click is never counted as a follow or install.</p>
         </Panel>
 
         <Panel title="Reward allocation: first spins only">

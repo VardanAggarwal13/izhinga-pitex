@@ -9,7 +9,7 @@ import { Badge, btnGhost, EmptyState } from "./ui";
 
 const prize = (k: string | null) => (k ? (REWARD_LABELS.find((r) => r.key === k)?.label ?? k) : "—");
 const METHOD: Record<string, string> = { phone: "Mobile", email: "Email", google: "Google" };
-const ACTIVITY: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", app: "iZhinga app", rating: "Rating", checkin: "Stall check-in" };
+const ACTIVITY: Record<string, string> = { instagram: "Instagram", app: "iZhinga app", checkin: "Stall check-in" };
 const CLAIM_TONE = { pending: "warn", claimed: "good", expired: "bad", failed: "bad" } as const;
 
 function ClaimBadge({ status }: { status: string }) {
@@ -152,7 +152,7 @@ export function ParticipantsTable({ items, empty }: { items: ParticipantRow[]; e
                 <td className="whitespace-nowrap border-b border-line px-2.5 py-3 font-mono text-[0.8rem]">{p.contact}</td>
                 <td className="whitespace-nowrap border-b border-line px-2.5 py-3">{formatIst(p.registeredAt ?? undefined)}</td>
                 <td className="whitespace-nowrap border-b border-line px-2.5 py-3">{p.source ?? "—"}</td>
-                <td className="whitespace-nowrap border-b border-line px-2.5 py-3">{p.activitiesDone} of 4</td>
+                <td className="whitespace-nowrap border-b border-line px-2.5 py-3">{p.activitiesDone} of 2</td>
                 <td className="whitespace-nowrap border-b border-line px-2.5 py-3">{p.eligible ? <Badge tone="good">Checked in</Badge> : <Badge tone="warn">Waiting</Badge>}</td>
                 <td className="whitespace-nowrap border-b border-line px-2.5 py-3">{prize(p.outcome)}</td>
                 <td className="whitespace-nowrap border-b border-line px-2.5 py-3">{p.claim ? <Badge tone={p.claim.status === "claimed" ? "good" : p.claim.status === "pending" ? "info" : "bad"}>{p.claim.status}</Badge> : "—"}</td>

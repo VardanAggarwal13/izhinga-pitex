@@ -8,8 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "seed:admin": "tsx --env-file=.env.local scripts/seed-admin.ts",
-    "dev:db": "tsx --env-file=.env.local scripts/dev-db.ts"
+    "seed:admin": "tsx --env-file=.env.local scripts/seed-admin.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

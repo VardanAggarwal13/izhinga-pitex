@@ -1,6 +1,6 @@
 import { legalHref } from "@/lib/legal-links";
 import { AppError } from "@/lib/http";
-import { Campaign, EventLog, RewardConfig } from "@/server/models";
+import { Campaign, EventLog } from "@/server/models";
 import { REWARD_LABELS } from "./campaign-labels";
 
 export const EVENT_TYPES = ["scan", "view", "register_start"] as const;
@@ -20,9 +20,8 @@ export type PublicCampaign = {
   termsUrl: string | null;
   privacyUrl: string | null;
   supportContact: string | null;
-  links: Partial<Record<"instagram" | "facebook" | "app" | "rating", string>>;
+  links: Partial<Record<"instagram" | "app", string>>;
   rewards: { key: string; label: string }[];
-  prizeTerms: Record<string, string>;
 };
 
 type CacheEntry<T> = { at: number; value: T };
@@ -77,30 +76,16 @@ export async function getPublicCampaign(slug: string): Promise<PublicCampaign> {
       termsUrl?: string;
       privacyUrl?: string;
       supportContact?: string;
-      links?: Partial<Record<"instagram" | "facebook" | "app" | "rating", string>>;
+      links?: Partial<Record<"instagram" | "app", string>>;
     } | null>();
   if (!c) throw new AppError("NOT_FOUND", "Campaign not found.", 404);
   idCache.set(key, { at: Date.now(), value: String(c._id) });
 
-  const cfg = await RewardConfig.findOne({ campaignId: c._id, version: c.configVersion })
-    .select("prizeTerms")
-    .lean<{ prizeTerms?: Map<string, string> | Record<string, string> } | null>();
-
   const links: PublicCampaign["links"] = {};
-  for (const k of ["instagram", "facebook", "app", "rating"] as const) {
+  for (const k of ["instagram", "app"] as const) {
     const v = c.links?.[k];
     if (typeof v === "string" && /^https:\/\//.test(v)) links[k] = v;
   }
-  // The rating task opens the app's reviews on Google Play (where "Write a review" sits), not just its store page.
-  if (links.rating && /^https:\/\/play\.google\.com\/store\/apps\/details\?/.test(links.rating) && !/showAllReviews=/.test(links.rating)) {
-    links.rating += "&showAllReviews=true";
-  }
-  const prizeTerms: Record<string, string> = {};
-  if (cfg?.prizeTerms) {
-    const entries = cfg.prizeTerms instanceof Map ? cfg.prizeTerms.entries() : Object.entries(cfg.prizeTerms);
-    for (const [k, v] of entries) prizeTerms[k] = v;
-  }
-
   const dto: PublicCampaign = {
     slug: c.slug,
     title: c.title,
@@ -115,7 +100,6 @@ export async function getPublicCampaign(slug: string): Promise<PublicCampaign> {
     supportContact: c.supportContact ?? null,
     links,
     rewards: [...REWARD_LABELS],
-    prizeTerms,
   };
   publicCache.set(key, { at: Date.now(), value: dto });
   return dto;

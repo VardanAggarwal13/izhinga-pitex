@@ -20,7 +20,7 @@ export const campaignPatchSchema = z
     supportContact: z.string().trim().max(200),
     claimExpiryDays: z.number().int().min(1).max(90),
     sources: z.array(z.string().regex(/^[a-z0-9-]{1,32}$/)).max(30),
-    links: z.object({ instagram: httpsUrl, facebook: httpsUrl, app: httpsUrl, rating: httpsUrl }).partial(),
+    links: z.object({ instagram: httpsUrl, app: httpsUrl }).partial(),
   })
   .partial()
   .strict();

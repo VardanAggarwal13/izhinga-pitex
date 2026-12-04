@@ -20,7 +20,7 @@ async function main() {
   if (!campaign) throw new Error("Campaign not found");
   const latest = await RewardConfig.findOne({ campaignId: campaign._id }).sort({ version: -1 });
   const version = (latest?.version ?? 0) + 1;
-  await RewardConfig.create({ campaignId: campaign._id, version, weights, prizeTerms: latest?.prizeTerms ?? {} });
+  await RewardConfig.create({ campaignId: campaign._id, version, weights });
   await Campaign.updateOne({ _id: campaign._id }, { $set: { configVersion: version } });
   await AuditLog.create({ actorLabel: "script:set-weights", action: "reward_config.create", entity: "campaign", entityId: String(campaign._id), diff: { version, weights } });
   console.log(`Reward rules v${version} is now active:`, weights);

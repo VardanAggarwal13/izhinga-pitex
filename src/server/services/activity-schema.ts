@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ACTIVITY_KEYS = ["instagram", "facebook", "app", "rating"] as const;
+export const ACTIVITY_KEYS = ["instagram", "app"] as const;
 export type ActivityKey = (typeof ACTIVITY_KEYS)[number];
 
 /** Public clients may only report a click or a self-report. "verified" is never accepted here. */

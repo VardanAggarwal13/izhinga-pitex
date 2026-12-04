@@ -24,7 +24,7 @@ async function main() {
   let campaign = await Campaign.findOne({ slug: "pitex" });
   if (!campaign) {
     campaign = await Campaign.create({ slug: "pitex", title: "iZhinga PITEX Amritsar", status: "draft",
-      links: { instagram: "https://www.instagram.com/izhinga_official/", facebook: "https://www.facebook.com/izhinga/", app: "https://play.google.com/store/apps/details?id=com.izhinga.travel&hl=en_IN", rating: "https://play.google.com/store/apps/details?id=com.izhinga.travel&hl=en_IN" },
+      links: { instagram: "https://www.instagram.com/izhinga_official/", app: "https://play.google.com/store/apps/details?id=com.izhinga.travel&hl=en_IN" },
     });
     await RewardConfig.create({
       campaignId: campaign._id,

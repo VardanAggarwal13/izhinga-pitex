@@ -18,17 +18,10 @@ export async function getReadiness(campaignId: string): Promise<{ ready: boolean
         privacyUrl?: string;
         supportContact?: string;
         configVersion: number;
-        links?: Partial<Record<"instagram" | "facebook" | "app" | "rating", string>>;
+        links?: Partial<Record<"instagram" | "app", string>>;
       } | null>();
   if (!c) return { ready: false, items: [], missing: ["Campaign not found"] };
-  const cfg = await RewardConfig.findOne({ campaignId, version: c.configVersion })
-    .select("prizeTerms")
-    .lean<{ prizeTerms?: Map<string, string> | Record<string, string> } | null>();
-  const terms = cfg?.prizeTerms
-    ? cfg.prizeTerms instanceof Map
-      ? cfg.prizeTerms
-      : new Map(Object.entries(cfg.prizeTerms))
-    : new Map<string, string>();
+  const cfg = await RewardConfig.findOne({ campaignId, version: c.configVersion }).select("_id").lean();
 
   const items: ReadinessItem[] = [
     { key: "title", label: "Campaign title", ok: Boolean(c.title?.trim()), required: true },
@@ -37,10 +30,7 @@ export async function getReadiness(campaignId: string): Promise<{ ready: boolean
     { key: "privacy", label: "Privacy notice URL", ok: Boolean(c.privacyUrl), required: true },
     { key: "support", label: "Support contact", ok: Boolean(c.supportContact), required: true },
     { key: "config", label: "Reward rules configured", ok: Boolean(cfg), required: true },
-    { key: "terms-gift", label: "Gift prize terms", ok: Boolean(terms.get("GIFT")), required: true },
-    { key: "terms-coupon", label: "300 iZ Coins terms", ok: Boolean(terms.get("COUPON")), required: true },
-    { key: "terms-lucky", label: "Lucky iZhinger prize terms", ok: Boolean(terms.get("LUCKY")), required: true },
-    { key: "links", label: "Official social, app and rating links", ok: Boolean(c.links?.instagram && c.links?.facebook && c.links?.app && c.links?.rating), required: false },
+    { key: "links", label: "Instagram and app links", ok: Boolean(c.links?.instagram && c.links?.app), required: false },
     { key: "coupon-integration", label: "Coupon integration connected", ok: false, required: false },
     { key: "miles-integration", label: "iZ Coins (₹100) integration connected", ok: false, required: false },
   ];

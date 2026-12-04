@@ -4,20 +4,18 @@ import { campaignBase } from "@/lib/client/paths";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowRight, Check, ChevronDown, Gift, Lock, MapPin } from "lucide-react";
+import { ArrowRight, Check, Gift, Lock, MapPin } from "lucide-react";
 import { api, apiShared, ApiError, peekShared, seedShared } from "@/lib/client/api";
 import { nextStepPath } from "@/lib/client/steps";
 import { usePolling } from "@/lib/client/usePolling";
 import type { ParticipantState } from "@/server/services/participant";
 import type { PublicCampaign } from "@/server/services/campaign";
 import { Card, GradientButton, Notice, Shell, SkeletonCards, Toast } from "@/components/customer/ui";
-import { FacebookIcon, InstagramIcon, PlayIcon, StarIcon } from "@/components/customer/art";
+import { InstagramIcon, PlayIcon } from "@/components/customer/art";
 
-const ACTIVITIES: { key: "instagram" | "facebook" | "app" | "rating"; name: string; hint: string; label: string; Icon: () => ReactNode }[] = [
+const ACTIVITIES: { key: "instagram" | "app"; name: string; hint: string; label: string; Icon: () => ReactNode }[] = [
   { key: "instagram", name: "Instagram follow", hint: "Travel ideas and stall updates", label: "Follow us on Instagram", Icon: InstagramIcon },
-  { key: "facebook", name: "Facebook follow", hint: "Offers and community news", label: "Follow us on Facebook", Icon: FacebookIcon },
   { key: "app", name: "App download", hint: "Register on the iZhinga app", label: "Download the iZhinga App", Icon: PlayIcon },
-  { key: "rating", name: "Rating", hint: "Share your feedback on Google Play", label: "Rate & Review iZhinga", Icon: StarIcon },
 ];
 
 /** How long a note about an opened activity is kept, in case the phone closes this page while the visitor is in the other app. */
@@ -101,8 +99,8 @@ export default function ActivitiesPage() {
 
   async function record(key: string, name: string) {
     if (me && !me.activities[key]) {
-      const n = Object.keys(me.activities).length + 1;
-      showToast(n >= ACTIVITIES.length ? `${name} noted. All 4 done!` : `${name} noted. ${n} of ${ACTIVITIES.length} done`);
+      const n = ACTIVITIES.filter((a) => me.activities[a.key]).length + 1;
+      showToast(n >= ACTIVITIES.length ? `${name} noted. All ${ACTIVITIES.length} done!` : `${name} noted. ${n} of ${ACTIVITIES.length} done`);
     }
     setMe((prev) => {
       if (!prev || prev.activities[key]) return prev;
@@ -110,7 +108,10 @@ export default function ActivitiesPage() {
       seedShared("/api/me", next);
       return next;
     });
-    const save = api(`/api/activities/${key}`, { json: { status: "clicked" } }).catch(() => undefined); // a tap never blocks the visitor
+    // A tap never blocks the visitor, except when their sign-in is gone: then nothing is being saved, so send them to register again.
+    const save = api(`/api/activities/${key}`, { json: { status: "clicked" } }).catch((e) => {
+      if (e instanceof ApiError && e.status === 401) router.replace(`${campaignBase(slug)}/register`);
+    });
     writes.current = Promise.all([writes.current, save]);
     await save;
   }
@@ -133,11 +134,12 @@ export default function ActivitiesPage() {
         });
         return true;
       })
-      .catch(() => {
+      .catch((e) => {
         checkIn.current = null; // Continue will try again and show any error
+        if (e instanceof ApiError && e.status === 401) router.replace(`${campaignBase(slug)}/register`);
         return false;
       });
-  }, [everyDone, alreadyEligible, freeCheckIn]);
+  }, [everyDone, alreadyEligible, freeCheckIn, router, slug]);
 
   /** The visitor opened an activity. It is not counted yet: it counts when they come back to this page. */
   function open(key: string, name: string) {
@@ -226,6 +228,7 @@ export default function ActivitiesPage() {
         seedShared("/api/me", { ...me, participant: { ...me.participant, eligible: true } });
         router.push(`${campaignBase(slug)}/spin`);
       } catch (e) {
+        if (e instanceof ApiError && e.status === 401) return router.replace(`${campaignBase(slug)}/register`);
         setError(e instanceof ApiError ? e.message : "We couldn't unlock your spin. Please try again.");
         setBusy(false);
       }
@@ -259,9 +262,9 @@ export default function ActivitiesPage() {
   const allDone = completed === total;
 
   return (
-    <Shell wide panel={false} step={{ done: 1, current: 2 }} title="Stay Connected with iZhinga!" subtitle="Enjoying your iZhinga experience? Connect with us on social media, explore the app, and share your feedback!">
+    <Shell wide panel={false} step={{ done: 1, current: 2 }} title="Stay Connected with iZhinga!" subtitle="Enjoying your iZhinga experience? Follow us on Instagram and explore the iZhinga app!">
       <div className="mx-auto w-full max-w-[min(100%,56rem)]">
-        <ul className="grid gap-3 sm:grid-cols-2" aria-label="Activities">
+        <ul className="mx-auto grid max-w-[34rem] gap-3" aria-label="Activities">
           {ACTIVITIES.map(({ key, name, hint, label, Icon }) => {
             const href = campaign?.links[key];
             const done = Boolean(me.activities[key]);
@@ -306,40 +309,6 @@ export default function ActivitiesPage() {
           })}
         </ul>
 
-        {/* Help for the rating task: where to tap on Google Play, and questions to think about. Users write in their own words. */}
-        {(
-          <details className="group mt-3 rounded-3xl bg-white/80 shadow-[0_0_0_1px_rgba(226,232,240,0.95),0_14px_28px_-20px_rgba(76,56,180,0.4)] backdrop-blur-md">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-3xl px-5 py-3.5 text-[0.9375rem] font-bold text-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple [&::-webkit-details-marker]:hidden">
-              How to leave your review
-              <ChevronDown size={18} className="shrink-0 text-brand-purple transition-transform group-open:rotate-180" aria-hidden="true" />
-            </summary>
-            <div className="space-y-4 px-5 pb-5 text-[0.875rem] leading-[1.55] text-body">
-              <ol className="space-y-2.5">
-                {[
-                  "Tap Rate & Review iZhinga above. Google Play opens.",
-                  "Scroll down to Ratings and reviews.",
-                  "Tap Rate this app, choose your stars and tap Write a review.",
-                  "Post it, then come back here.",
-                ].map((step, i) => (
-                  <li key={step} className="flex gap-3">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-blue-tint text-[0.75rem] font-extrabold text-brand-blue">{i + 1}</span>
-                    <span className="pt-px">{step}</span>
-                  </li>
-                ))}
-              </ol>
-              <div>
-                <p className="font-bold text-navy">Not sure what to write? Think about:</p>
-                <ul className="mt-1.5 list-disc space-y-1 pl-5">
-                  <li>What did you like about finding or booking your trip?</li>
-                  <li>Which feature would you use most?</li>
-                  <li>How easy was the app to use?</li>
-                </ul>
-                <p className="mt-2">Write it in your own words, based on your own experience.</p>
-              </div>
-            </div>
-          </details>
-        )}
-
         {/* Progress */}
         <section className="mt-4 rounded-3xl bg-white/80 p-5 shadow-[0_0_0_1px_rgba(226,232,240,0.95),0_14px_28px_-20px_rgba(76,56,180,0.4)] backdrop-blur-md" aria-label="Your progress">
           <div className="flex items-center justify-between gap-3">
@@ -353,20 +322,20 @@ export default function ActivitiesPage() {
               {allDone ? "All done" : `${total - completed} to go`}
             </span>
           </div>
-          <div className="mt-3 grid grid-cols-4 gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={completed} aria-label="Activities completed">
+          <div className="mt-3 grid grid-cols-2 gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={completed} aria-label="Activities completed">
             {ACTIVITIES.map((a, i) => (
               <span key={a.key} className={`h-2 rounded-full transition-colors duration-300 ${i < completed ? "bg-gradient-to-r from-brand-blue to-brand-purple" : "bg-line"}`} />
             ))}
           </div>
           <p className="mt-3.5 text-[0.8125rem] leading-[1.55] text-body">
-            {allDone || eligible ? "Great job! Your spin is unlocked." : "Complete all four to unlock your Spin & Win. Open each one, then come back here."}
+            {allDone || eligible ? "Great job! Your spin is unlocked." : "Complete both to unlock your Spin & Win. Open each one, then come back here."}
           </p>
           <div className={`mt-4 flex items-center gap-3 rounded-2xl p-3.5 ${allDone || eligible ? "bg-gradient-to-r from-brand-blue/10 via-brand-purple/10 to-brand-pink/10" : "bg-surface"}`}>
             <span className={`grid size-10 shrink-0 place-items-center rounded-full ${allDone || eligible ? "bg-gradient-to-br from-brand-blue to-brand-pink text-white" : "bg-line text-body"}`} aria-hidden="true">
               {allDone || eligible ? <Gift size={19} /> : <Lock size={18} />}
             </span>
             <p className="text-[0.9375rem] font-bold text-navy">
-              Spin &amp; Win <span className="font-medium text-body">{allDone || eligible ? "is ready. Tap below to spin!" : "unlocks after all four activities."}</span>
+              Spin &amp; Win <span className="font-medium text-body">{allDone || eligible ? "is ready. Tap below to spin!" : "unlocks after both activities."}</span>
             </p>
           </div>
         </section>

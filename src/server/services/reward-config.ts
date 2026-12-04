@@ -12,7 +12,6 @@ import { invalidateCampaignCache } from "./campaign";
 export async function createRewardConfig(
   campaignId: string,
   weights: Record<string, number>,
-  prizeTerms: Record<string, string>,
   actor: AuditActor,
 ): Promise<{ version: number }> {
   if (!compositionFromWeights(weights)) {
@@ -27,8 +26,7 @@ export async function createRewardConfig(
 
   const latest = await RewardConfig.findOne({ campaignId }).sort({ version: -1 });
   const version = (latest?.version ?? 0) + 1;
-  const cleanTerms = Object.fromEntries(Object.entries(prizeTerms).map(([k, v]) => [k, String(v).slice(0, 1000)]));
-  await RewardConfig.create({ campaignId, version, weights, prizeTerms: cleanTerms });
+  await RewardConfig.create({ campaignId, version, weights });
   await Campaign.updateOne({ _id: campaignId }, { $set: { configVersion: version } });
   invalidateCampaignCache(campaign.slug);
   await audit({ actor, action: "reward_config.create", entity: "campaign", entityId: campaignId, diff: { version, weights } });

@@ -29,12 +29,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <ApiForm
           endpoint={`/api/admin/campaigns/${selected.id}`}
           method="PATCH"
-          initial={{ "links.instagram": c?.links?.instagram, "links.facebook": c?.links?.facebook, "links.app": c?.links?.app, "links.rating": c?.links?.rating }}
+          initial={{ "links.instagram": c?.links?.instagram, "links.app": c?.links?.app }}
           fields={[
             { name: "links.instagram", label: "Instagram URL", type: "url" },
-            { name: "links.facebook", label: "Facebook URL", type: "url" },
             { name: "links.app", label: "App download URL", type: "url" },
-            { name: "links.rating", label: "Google Play rating URL", type: "url" },
           ]}
         />
         <p className="mt-2 text-xs text-slate-500">These are visible but optional and never affect eligibility. Leave blank to show &ldquo;Coming soon&rdquo;.</p>

@@ -17,7 +17,7 @@ export const STAGES: { key: string; label: string; title: string; text: string; 
     key: "activities",
     label: "Activities",
     title: "Complete the activities",
-    text: "Follow iZhinga, get the app and share a rating, then check in with the stall team.",
+    text: "Follow iZhinga on Instagram and get the app, then check in with the stall team.",
     Icon: ListChecks,
     a: BALLS.purple[0],
     b: BALLS.purple[1],

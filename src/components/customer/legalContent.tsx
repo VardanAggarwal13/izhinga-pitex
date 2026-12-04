@@ -21,7 +21,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
     body: (
       <ul>
         <li>Register or sign in.</li>
-        <li>Complete the listed activities, such as following iZhinga on social media, downloading the app and leaving a rating.</li>
+        <li>Complete the two activities: follow iZhinga on Instagram and download the iZhinga app.</li>
         <li>If the stall team asks for it, check in with a team member to unlock your spin.</li>
         <li>Spin the wheel once to see your result.</li>
       </ul>
@@ -42,7 +42,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
       <>
         <p>Show your reward screen to the iZhinga stall team to claim a Gift From iZhinga.</p>
         <p>iZ Coins (100 or 300) are credited to your iZhinga app account within 24 to 48 hours. See the iZ Coins terms below.</p>
-        <p>To enter the Lucky Draw, contact the iZhinga team at the stall to confirm your entry. The winners are announced on Saturday, 5 December and Sunday, 6 December, and the team contacts them using the mobile number or email they registered with.</p>
+        <p>To enter the Lucky Draw, contact the iZhinga team at the stall to confirm your entry. The winners are announced at 8 PM on Saturday, 5 December and Sunday, 6 December, and the team contacts them using the mobile number or email they registered with.</p>
         <p>The details of each reward, such as how a coupon can be used, are shown on your reward screen.</p>
       </>
     ),

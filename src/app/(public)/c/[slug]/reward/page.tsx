@@ -86,7 +86,6 @@ export default function RewardPage() {
   }
 
   const isRetry = spin.outcome === "RETRY";
-  const terms = campaign?.prizeTerms?.[spin.outcome];
 
 
   return (
@@ -143,7 +142,7 @@ export default function RewardPage() {
           spin.outcome === "LUCKY" ? (
             <div className="mx-auto mt-4 max-w-[30rem] rounded-2xl bg-white/80 p-4 text-center shadow-[0_0_0_1px_rgba(226,232,240,0.95)]">
               <p className="text-[1rem] font-bold leading-[1.45] text-navy">Contact the iZhinga team at the stall to confirm your Lucky Draw entry.</p>
-              <p className="mt-2 text-[0.9375rem] leading-[1.55] text-body">The Lucky Draw winners will be announced on Saturday, 5 December and Sunday, 6 December.</p>
+              <p className="mt-2 text-[0.9375rem] leading-[1.55] text-body">The Lucky Draw winners will be announced at 8 PM on Saturday, 5 December and Sunday, 6 December.</p>
             </div>
           ) : spin.outcome === "GIFT" ? (
             <p className="mx-auto mt-4 max-w-[32ch] text-balance text-center text-[1rem] font-medium leading-[1.5] text-navy">Show this screen to the iZhinga stall team to claim your reward.</p>
@@ -154,8 +153,6 @@ export default function RewardPage() {
             </div>
           )
         )}
-
-        {!isRetry && terms ? <p className="mx-auto mt-3 max-w-[44ch] text-center text-xs leading-relaxed text-body">{terms}</p> : null}
 
         {error ? (
           <div className="mt-4 space-y-2">

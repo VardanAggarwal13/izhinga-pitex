@@ -7,9 +7,7 @@ export const dynamic = "force-dynamic";
 
 const NAMES: Record<string, string> = {
   instagram: "Instagram follow",
-  facebook: "Facebook follow",
   app: "App download",
-  rating: "Google Play rating",
   checkin: "Stall check-in",
 };
 
@@ -19,7 +17,7 @@ export default async function ActivitiesPage({ searchParams }: { searchParams: P
   const rows = await getActivitySummary(selected.id);
   return (
     <>
-      <PageHeader title="Activities" description="Optional promotions never affect the reward. A click is not proof of a follow, install or rating." action={<AutoRefresh />} />
+      <PageHeader title="Activities" description="Optional promotions never affect the reward. A click is not proof of a follow or install." action={<AutoRefresh />} />
       <Panel>
         <DataTable
           columns={["Activity", "Link clicks", "Self-reported", "Independently verified"]}

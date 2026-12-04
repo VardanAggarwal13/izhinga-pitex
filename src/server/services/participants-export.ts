@@ -5,7 +5,7 @@ import { REWARD_LABELS } from "./campaign-labels";
 import { toCsv, type CsvCell } from "./csv";
 
 const label = (k: string) => REWARD_LABELS.find((r) => r.key === k)?.label ?? k;
-const ACTIVITY_LABEL: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", app: "App", rating: "Rating" };
+const ACTIVITY_LABEL: Record<string, string> = { instagram: "Instagram", app: "App" };
 const METHOD_LABEL: Record<string, string> = { phone: "Mobile", email: "Email", google: "Google" };
 
 /**
