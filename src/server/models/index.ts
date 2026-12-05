@@ -13,6 +13,7 @@ export { Coupon } from "./coupon";
 export { StaffUser } from "./staff-user";
 export { AuditLog } from "./audit-log";
 export { Outbox } from "./outbox";
+export { AppClick } from "./app-click";
 
 /** Build all indexes (used by tests and the setup script). */
 export async function syncAllIndexes(): Promise<void> {
